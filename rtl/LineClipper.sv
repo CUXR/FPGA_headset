@@ -225,9 +225,6 @@ module LineClipper #(
     // Stage 3
     // -------------------------------------------------------------------------
 
-    // TODO: Add metadata streaming. Chat claims this is built into 
-    // the divider IP.
-
     logic        stage3_valid;
     logic        stage3_ready;
 
@@ -250,6 +247,30 @@ module LineClipper #(
     logic [OBJECT_ID_W-1:0]   stage3_object_id;
     logic [15:0]              stage3_color;
 
+    // 180. Must change IP if anything changes here.
+    localparam int META_W = 6 + 6 + 1 + 4*(DATA_W+1) +
+                           4*DATA_W + OBJECT_ID_W + 16;
+    logic [META_W-1:0] stage2_metadata;
+    logic [META_W-1:0] stage3_metadata;
+
+    assign stage2_metadata = {
+        stage2_enter, stage2_exit, stage2_reject,
+        stage2_delta[0], stage2_delta[1],
+        stage2_delta[2], stage2_delta[3],
+        stage2_vertex_A[0], stage2_vertex_A[1],
+        stage2_vertex_A[2], stage2_vertex_A[3],
+        stage2_object_id, stage2_color
+    };
+
+    assign {
+        stage3_enter, stage3_exit, stage3_reject,
+        stage3_delta[0], stage3_delta[1],
+        stage3_delta[2], stage3_delta[3],
+        stage3_vertex_A[0], stage3_vertex_A[1],
+        stage3_vertex_A[2], stage3_vertex_A[3],
+        stage3_object_id, stage3_color
+    } = stage3_metadata;
+
     logic        stage3_input_done;
 
     // stage 2 must be valid and the divisor must not have been sent to the
@@ -263,20 +284,11 @@ module LineClipper #(
     assign stage3_dividend_accept = stage3_dividend_valid & stage3_dividend_ready;
 
     // already sent or sending on current cycle.
-    assign stage3_ready = 
+    // Chat simplified this.
+    assign stage3_ready =
         !rst &&
-        stage3_divisor_sent[0] | stage3_divisor_accept[0] &&
-        stage3_divisor_sent[1] | stage3_divisor_accept[1] &&
-        stage3_divisor_sent[2] | stage3_divisor_accept[2] &&
-        stage3_divisor_sent[3] | stage3_divisor_accept[3] &&
-        stage3_divisor_sent[4] | stage3_divisor_accept[4] &&
-        stage3_divisor_sent[5] | stage3_divisor_accept[5] &&
-        stage3_dividend_sent[0] | stage3_dividend_accept[0] &&
-        stage3_dividend_sent[1] | stage3_dividend_accept[1] &&
-        stage3_dividend_sent[2] | stage3_dividend_accept[2] &&
-        stage3_dividend_sent[3] | stage3_dividend_accept[3] &&
-        stage3_dividend_sent[4] | stage3_dividend_accept[4] &&
-        stage3_dividend_sent[5] | stage3_dividend_accept[5];
+        (&(stage3_divisor_sent  | stage3_divisor_accept)) &&
+        (&(stage3_dividend_sent | stage3_dividend_accept));
 
     assign stage3_input_done = stage2_valid && stage3_ready;
 
@@ -305,17 +317,20 @@ module LineClipper #(
     logic [5:0]  stage3_divider_valid;
     logic [47:0] stage3_divider_result [0:5];
 
-    div_u20 left_divider (
+    // This divider also streams the metadata through tuser.
+    div_u20_meta left_divider_meta (
         .aclk                   (clk),
         .aresetn                (!rst),
         .s_axis_divisor_tvalid  (stage3_divisor_valid[0]),
         .s_axis_divisor_tready  (stage3_divisor_ready[0]),
+        .s_axis_divisor_tuser   (stage2_metadata),
         .s_axis_divisor_tdata   (24'(stage2_denominator[0])),
         .s_axis_dividend_tvalid (stage3_dividend_valid[0]),
         .s_axis_dividend_tready (stage3_dividend_ready[0]),
         .s_axis_dividend_tdata  (24'(stage2_numerator[0])),
         .m_axis_dout_tvalid     (stage3_divider_valid[0]),
         .m_axis_dout_tready     (stage3_divider_ready[0]),
+        .m_axis_dout_tuser      (stage3_metadata),
         .m_axis_dout_tdata      (stage3_divider_result[0])
     );
 
@@ -641,8 +656,11 @@ module LineClipper #(
     end
 
     // -------------------------------------------------------------------------
-    // Stage 8 - add the A to each product to get new vertices
+    // Stage 8 - add A and clamp the new vertices to the clip boundaries
     // -------------------------------------------------------------------------
+
+    // This stage also does clamping. If rounding down causes vertex to fall 
+    // outside of bounds, clamp to the boundary.
 
     logic signed [DATA_W-1:0]      stage8_vertex_1 [0:3];
     logic signed [DATA_W-1:0]      stage8_vertex_2 [0:3];
@@ -651,7 +669,51 @@ module LineClipper #(
     logic                          stage8_valid;
     logic                          stage8_ready; 
 
+    // One extra bit keeps the comparisons and -w signed without overflow.
+    logic signed [DATA_W:0] vertex_1 [0:3];
+    logic signed [DATA_W:0] vertex_2 [0:3];
+    logic signed [DATA_W:0] clamped_vertex_1 [0:3];
+    logic signed [DATA_W:0] clamped_vertex_2 [0:3];
+
     assign stage8_ready = !stage8_valid || i_line_ready;
+
+    always_comb begin
+        for (int i = 0; i < 4; i++) begin
+            vertex_1[i] = (DATA_W+1)'(
+                $signed(stage7_vertex_A[i]) +
+                (stage7_enter_prod[i] >>> T_FRAC_W));
+            vertex_2[i] = (DATA_W+1)'(
+                $signed(stage7_vertex_A[i]) +
+                (stage7_exit_prod[i] >>> T_FRAC_W));
+
+            clamped_vertex_1[i] = vertex_1[i];
+            clamped_vertex_2[i] = vertex_2[i];
+        end
+
+        // x and y must be between -w and w.
+        for (int i = 0; i < 2; i++) begin
+            if (vertex_1[i] < -vertex_1[3])
+                clamped_vertex_1[i] = -vertex_1[3];
+            else if (vertex_1[i] > vertex_1[3])
+                clamped_vertex_1[i] = vertex_1[3];
+
+            if (vertex_2[i] < -vertex_2[3])
+                clamped_vertex_2[i] = -vertex_2[3];
+            else if (vertex_2[i] > vertex_2[3])
+                clamped_vertex_2[i] = vertex_2[3];
+        end
+
+        // z must be between 0 and w. Leave w unchanged.
+        if (vertex_1[2] < 0)
+            clamped_vertex_1[2] = '0;
+        else if (vertex_1[2] > vertex_1[3])
+            clamped_vertex_1[2] = vertex_1[3];
+
+        if (vertex_2[2] < 0)
+            clamped_vertex_2[2] = '0;
+        else if (vertex_2[2] > vertex_2[3])
+            clamped_vertex_2[2] = vertex_2[3];
+    end
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -667,12 +729,8 @@ module LineClipper #(
 
             if (stage7_valid) begin
                 for (int i = 0; i < 4; i++) begin
-                    stage8_vertex_1[i] <= DATA_W'(
-                        $signed(stage7_vertex_A[i]) +
-                        (stage7_enter_prod[i] >>> T_FRAC_W));
-                    stage8_vertex_2[i] <= DATA_W'(
-                        $signed(stage7_vertex_A[i]) +
-                        (stage7_exit_prod[i] >>> T_FRAC_W));
+                    stage8_vertex_1[i] <= DATA_W'(clamped_vertex_1[i]);
+                    stage8_vertex_2[i] <= DATA_W'(clamped_vertex_2[i]);
                 end
 
                 // Metadata

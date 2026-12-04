@@ -3,6 +3,7 @@
 `include "ViewVertexProcessor.sv"
 `include "ObjectMatrixBuilder.sv"
 `include "EdgeAssembler.sv"
+`include "LineClipper.sv"
 
 `ifndef HEADSET_TOP_SV
 `define HEADSET_TOP_SV
@@ -23,7 +24,7 @@ module HeadsetTop #(
     input  logic                               i_frame_valid,
     output logic                               o_frame_ready,
 
-    // Clip-space lines for a downstream clipper or testbench.
+    // Clipped clip-space lines for downstream perspective division or testbench.
     output logic signed [DATA_W-1:0]           o_line_vertex_1 [0:3],
     output logic signed [DATA_W-1:0]           o_line_vertex_2 [0:3],
     output logic        [OBJECT_ID_W-1:0]      o_line_object_id,
@@ -100,6 +101,14 @@ module HeadsetTop #(
     logic [4:0]               edge_read_addr;
     logic [5:0]               edge_data;
     logic                     edge_valid;
+
+    // EdgeAssembler lines feed LineClipper, including backpressure.
+    logic signed [DATA_W-1:0] assembled_vertex_1 [0:3];
+    logic signed [DATA_W-1:0] assembled_vertex_2 [0:3];
+    logic [OBJECT_ID_W-1:0]   assembled_object_id;
+    logic [15:0]              assembled_color;
+    logic                     assembled_valid;
+    logic                     assembled_ready;
 
     // -------------------------------------------------------------------------
     // Scene controller
@@ -255,13 +264,38 @@ module HeadsetTop #(
         .o_edge_read_addr        (edge_read_addr),
         .i_edge_data             (edge_data),
         .i_edge_valid            (edge_valid),
+        .o_vertex_1              (assembled_vertex_1),
+        .o_vertex_2              (assembled_vertex_2),
+        .o_object_id             (assembled_object_id),
+        .o_color                 (assembled_color),
+        .o_vertex_valid          (assembled_valid),
+        .i_vertex_ready          (assembled_ready),
+        .o_object_done           (ea_object_done)
+    );
+
+    // -------------------------------------------------------------------------
+    // Line clipper
+    // -------------------------------------------------------------------------
+
+    LineClipper #(
+        .DATA_W(DATA_W),
+        .FRAC_W(FRAC_W),
+        .OBJECT_ID_W(OBJECT_ID_W)
+    ) line_clipper (
+        .clk                     (clk),
+        .rst                     (rst),
+        .i_vertex_1              (assembled_vertex_1),
+        .i_vertex_2              (assembled_vertex_2),
+        .i_object_id             (assembled_object_id),
+        .i_color                 (assembled_color),
+        .i_line_valid            (assembled_valid),
+        .o_line_ready            (assembled_ready),
         .o_vertex_1              (o_line_vertex_1),
         .o_vertex_2              (o_line_vertex_2),
         .o_object_id             (o_line_object_id),
         .o_color                 (o_line_color),
-        .o_vertex_valid          (o_line_valid),
-        .i_vertex_ready          (i_line_ready),
-        .o_object_done           (ea_object_done)
+        .o_line_valid            (o_line_valid),
+        .i_line_ready            (i_line_ready)
     );
 
 endmodule

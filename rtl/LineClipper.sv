@@ -669,40 +669,120 @@ module LineClipper #(
     logic                          stage7_valid;
     logic                          stage7_ready;
 
-    assign stage7_ready = !stage7_valid || stage8_ready;
+    // The multiplier IP has two pipeline registers. Its clock enable also
+    // advances both valid and metadata registers, so stalls keep them aligned.
+    logic signed [DATA_W-1:0] stage7_pipe_vertex_A [0:3];
+    logic [OBJECT_ID_W-1:0]   stage7_pipe_object_id;
+    logic [15:0]              stage7_pipe_color;
+    logic                     stage7_pipe_valid;
+
+    assign stage7_ready = !rst && (!stage7_valid || stage8_ready);
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            stage7_valid     <= 1'b0;
-            stage7_object_id <= '0;
-            stage7_color     <= '0;
+            stage7_pipe_valid     <= 1'b0;
+            stage7_pipe_object_id <= '0;
+            stage7_pipe_color     <= '0;
+            stage7_valid          <= 1'b0;
+            stage7_object_id      <= '0;
+            stage7_color          <= '0;
             for (int i = 0; i < 4; i++) begin
-                stage7_enter_prod[i] <= '0;
-                stage7_exit_prod[i]  <= '0;
-                stage7_vertex_A[i]   <= '0;
+                stage7_pipe_vertex_A[i] <= '0;
+                stage7_vertex_A[i]      <= '0;
             end
         end else if (stage7_ready) begin
-            stage7_valid <= stage6_valid;
+            stage7_pipe_valid <= stage6_valid;
+            stage7_valid      <= stage7_pipe_valid;
 
             if (stage6_valid) begin
-                // 8 DSPs total
+                stage7_pipe_object_id <= stage6_object_id;
+                stage7_pipe_color     <= stage6_color;
                 for (int i = 0; i < 4; i++) begin
-                    stage7_enter_prod[i] <=
-                        $signed({1'b0, stage6_max_entry_t}) *
-                        $signed(stage6_delta[i]);
-
-                    stage7_exit_prod[i] <=
-                        $signed({1'b0, stage6_min_exit_t}) *
-                        $signed(stage6_delta[i]);
-                    stage7_vertex_A[i]   <= stage6_vertex_A[i];
+                    stage7_pipe_vertex_A[i] <= stage6_vertex_A[i];
                 end
+            end
 
-                // Metadata
-                stage7_object_id <= stage6_object_id;
-                stage7_color     <= stage6_color;
+            if (stage7_pipe_valid) begin
+                stage7_object_id <= stage7_pipe_object_id;
+                stage7_color     <= stage7_pipe_color;
+                for (int i = 0; i < 4; i++) begin
+                    stage7_vertex_A[i] <= stage7_pipe_vertex_A[i];
+                end
             end
         end
     end
+
+    mult_s26_s19 enter_x_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_max_entry_t}),
+        .B    (stage6_delta[0]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_enter_prod[0])
+    );
+
+    mult_s26_s19 enter_y_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_max_entry_t}),
+        .B    (stage6_delta[1]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_enter_prod[1])
+    );
+
+    mult_s26_s19 enter_z_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_max_entry_t}),
+        .B    (stage6_delta[2]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_enter_prod[2])
+    );
+
+    mult_s26_s19 enter_w_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_max_entry_t}),
+        .B    (stage6_delta[3]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_enter_prod[3])
+    );
+
+    mult_s26_s19 exit_x_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_min_exit_t}),
+        .B    (stage6_delta[0]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_exit_prod[0])
+    );
+
+    mult_s26_s19 exit_y_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_min_exit_t}),
+        .B    (stage6_delta[1]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_exit_prod[1])
+    );
+
+    mult_s26_s19 exit_z_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_min_exit_t}),
+        .B    (stage6_delta[2]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_exit_prod[2])
+    );
+
+    mult_s26_s19 exit_w_multiplier (
+        .CLK  (clk),
+        .A    ({1'b0, stage6_min_exit_t}),
+        .B    (stage6_delta[3]),
+        .CE   (stage7_ready),
+        .SCLR (rst),
+        .P    (stage7_exit_prod[3])
+    );
 
     // -------------------------------------------------------------------------
     // Stage 8 - add A and clamp the new vertices to the clip boundaries

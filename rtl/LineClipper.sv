@@ -7,7 +7,7 @@ module LineClipper #(
     parameter int DATA_W      = 18,
     parameter int FRAC_W      = 10,
     parameter int OBJECT_ID_W = 3,
-    parameter int T_FRAC_W    = 24
+    parameter int T_FRAC_W    = 16
 ) (
     input  logic clk,
     input  logic rst,
@@ -313,9 +313,11 @@ module LineClipper #(
         end
     end
 
-    logic [5:0]  stage3_divider_ready;
-    logic [5:0]  stage3_divider_valid;
-    logic [47:0] stage3_divider_result [0:5];
+    // The divider packs its integer and fractional result into whole bytes.
+    localparam int DIV_RESULT_W = 40;
+    logic [5:0]              stage3_divider_ready;
+    logic [5:0]              stage3_divider_valid;
+    logic [DIV_RESULT_W-1:0] stage3_divider_result [0:5];
 
     // This divider also streams the metadata through tuser.
     div_u20_meta left_divider_meta (
@@ -659,7 +661,7 @@ module LineClipper #(
     // Stage 7 - calculate t_enter * delta and t_exit * delta
     // -------------------------------------------------------------------------
 
-    localparam int CLIP_PROD_W = (DATA_W + 1) + (T_FRAC_W + 2);
+    localparam int CLIP_PROD_W = (DATA_W + 1) + (T_FRAC_W + 1);
 
     logic signed [CLIP_PROD_W-1:0] stage7_enter_prod [0:3];
     logic signed [CLIP_PROD_W-1:0] stage7_exit_prod [0:3];
@@ -712,73 +714,74 @@ module LineClipper #(
         end
     end
 
-    mult_s26_s19 enter_x_multiplier (
+    // Signed delta times unsigned t, with a full 36-bit signed product.
+    mult_s19_u17 enter_x_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_max_entry_t}),
-        .B    (stage6_delta[0]),
+        .A    (stage6_delta[0]),
+        .B    (stage6_max_entry_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_enter_prod[0])
     );
 
-    mult_s26_s19 enter_y_multiplier (
+    mult_s19_u17 enter_y_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_max_entry_t}),
-        .B    (stage6_delta[1]),
+        .A    (stage6_delta[1]),
+        .B    (stage6_max_entry_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_enter_prod[1])
     );
 
-    mult_s26_s19 enter_z_multiplier (
+    mult_s19_u17 enter_z_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_max_entry_t}),
-        .B    (stage6_delta[2]),
+        .A    (stage6_delta[2]),
+        .B    (stage6_max_entry_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_enter_prod[2])
     );
 
-    mult_s26_s19 enter_w_multiplier (
+    mult_s19_u17 enter_w_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_max_entry_t}),
-        .B    (stage6_delta[3]),
+        .A    (stage6_delta[3]),
+        .B    (stage6_max_entry_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_enter_prod[3])
     );
 
-    mult_s26_s19 exit_x_multiplier (
+    mult_s19_u17 exit_x_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_min_exit_t}),
-        .B    (stage6_delta[0]),
+        .A    (stage6_delta[0]),
+        .B    (stage6_min_exit_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_exit_prod[0])
     );
 
-    mult_s26_s19 exit_y_multiplier (
+    mult_s19_u17 exit_y_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_min_exit_t}),
-        .B    (stage6_delta[1]),
+        .A    (stage6_delta[1]),
+        .B    (stage6_min_exit_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_exit_prod[1])
     );
 
-    mult_s26_s19 exit_z_multiplier (
+    mult_s19_u17 exit_z_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_min_exit_t}),
-        .B    (stage6_delta[2]),
+        .A    (stage6_delta[2]),
+        .B    (stage6_min_exit_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_exit_prod[2])
     );
 
-    mult_s26_s19 exit_w_multiplier (
+    mult_s19_u17 exit_w_multiplier (
         .CLK  (clk),
-        .A    ({1'b0, stage6_min_exit_t}),
-        .B    (stage6_delta[3]),
+        .A    (stage6_delta[3]),
+        .B    (stage6_min_exit_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_exit_prod[3])

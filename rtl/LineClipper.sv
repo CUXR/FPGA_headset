@@ -441,9 +441,9 @@ module LineClipper #(
     logic [T_FRAC_W:0] exit_t [0:5];
 
     // stage 4 empty - accept a vector
-    // stage 4 full and stage 5 ready - accept a vector
-    // stage 4 full and stage 5 not ready - do not accept a vector
-    assign stage4_ready = !stage4_valid || stage5_ready;
+    // stage 4 full and stage 5a ready - accept a vector
+    // stage 4 full and stage 5a not ready - do not accept a vector
+    assign stage4_ready = !stage4_valid || stage5a_ready;
 
     always_comb begin
         for (int i = 0; i < 6; i ++) begin
@@ -486,74 +486,123 @@ module LineClipper #(
         end
     end
     // -------------------------------------------------------------------------
-    // Stage 5 - find max entry and min exit
+    // Stage 5a - compare entry and exit candidates in pairs
     // -------------------------------------------------------------------------
 
-    logic [T_FRAC_W:0]        stage5_max_entry_t;
-    logic [T_FRAC_W:0]        stage5_min_exit_t;
-    logic                     stage5_reject;
-    logic signed [DATA_W:0]   stage5_delta [0:3];
-    logic signed [DATA_W-1:0] stage5_vertex_A [0:3];
-    logic [OBJECT_ID_W-1:0]   stage5_object_id;
-    logic [15:0]              stage5_color;
-    logic                     stage5_valid;
-    logic                     stage5_ready;
+    logic [T_FRAC_W:0]        stage5a_max_entry_01;
+    logic [T_FRAC_W:0]        stage5a_max_entry_23;
+    logic [T_FRAC_W:0]        stage5a_max_entry_45;
+    logic [T_FRAC_W:0]        stage5a_min_exit_01;
+    logic [T_FRAC_W:0]        stage5a_min_exit_23;
+    logic [T_FRAC_W:0]        stage5a_min_exit_45;
+    logic                     stage5a_reject;
+    logic signed [DATA_W:0]   stage5a_delta [0:3];
+    logic signed [DATA_W-1:0] stage5a_vertex_A [0:3];
+    logic [OBJECT_ID_W-1:0]   stage5a_object_id;
+    logic [15:0]              stage5a_color;
+    logic                     stage5a_valid;
+    logic                     stage5a_ready;
 
-    logic [T_FRAC_W:0] max_entry_01;
-    logic [T_FRAC_W:0] max_entry_23;
-    logic [T_FRAC_W:0] max_entry_45;
+    // stage 5a empty - accept a vector
+    // stage 5a full and stage 5b ready - accept a vector
+    // stage 5a full and stage 5b not ready - do not accept a vector
+    assign stage5a_ready = !stage5a_valid || stage5b_ready;
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            stage5a_valid        <= 1'b0;
+            stage5a_max_entry_01 <= '0;
+            stage5a_max_entry_23 <= '0;
+            stage5a_max_entry_45 <= '0;
+            stage5a_min_exit_01  <= '0;
+            stage5a_min_exit_23  <= '0;
+            stage5a_min_exit_45  <= '0;
+            stage5a_reject       <= 1'b0;
+            stage5a_object_id    <= '0;
+            stage5a_color        <= '0;
+            for (int i = 0; i < 4; i++) begin
+                stage5a_delta[i]    <= '0;
+                stage5a_vertex_A[i] <= '0;
+            end
+        end else if (stage5a_ready) begin
+            stage5a_valid <= stage4_valid;
+            if (stage4_valid) begin
+                stage5a_max_entry_01 <= (stage4_entry_t[0] > stage4_entry_t[1]) ? stage4_entry_t[0] : stage4_entry_t[1];
+                stage5a_max_entry_23 <= (stage4_entry_t[2] > stage4_entry_t[3]) ? stage4_entry_t[2] : stage4_entry_t[3];
+                stage5a_max_entry_45 <= (stage4_entry_t[4] > stage4_entry_t[5]) ? stage4_entry_t[4] : stage4_entry_t[5];
+                stage5a_min_exit_01 <= (stage4_exit_t[0] < stage4_exit_t[1]) ? stage4_exit_t[0] : stage4_exit_t[1];
+                stage5a_min_exit_23 <= (stage4_exit_t[2] < stage4_exit_t[3]) ? stage4_exit_t[2] : stage4_exit_t[3];
+                stage5a_min_exit_45 <= (stage4_exit_t[4] < stage4_exit_t[5]) ? stage4_exit_t[4] : stage4_exit_t[5];
+
+                // Metadata
+                stage5a_reject    <= stage4_reject;
+                stage5a_object_id <= stage4_object_id;
+                stage5a_color     <= stage4_color;
+                for (int i = 0; i < 4; i++) begin
+                    stage5a_delta[i]    <= stage4_delta[i];
+                    stage5a_vertex_A[i] <= stage4_vertex_A[i];
+                end
+            end
+        end
+    end
+
+    // -------------------------------------------------------------------------
+    // Stage 5b - find max entry and min exit from the three pair winners
+    // -------------------------------------------------------------------------
+
+    logic [T_FRAC_W:0]        stage5b_max_entry_t;
+    logic [T_FRAC_W:0]        stage5b_min_exit_t;
+    logic                     stage5b_reject;
+    logic signed [DATA_W:0]   stage5b_delta [0:3];
+    logic signed [DATA_W-1:0] stage5b_vertex_A [0:3];
+    logic [OBJECT_ID_W-1:0]   stage5b_object_id;
+    logic [15:0]              stage5b_color;
+    logic                     stage5b_valid;
+    logic                     stage5b_ready;
+
     logic [T_FRAC_W:0] max_entry_0123;
     logic [T_FRAC_W:0] max_entry_t;
-    logic [T_FRAC_W:0] min_exit_01;
-    logic [T_FRAC_W:0] min_exit_23;
-    logic [T_FRAC_W:0] min_exit_45;
     logic [T_FRAC_W:0] min_exit_0123;
     logic [T_FRAC_W:0] min_exit_t;
 
-    // stage 5 empty - accept a vector
-    // stage 5 full and stage 6 ready - accept a vector
-    // stage 5 full and stage 6 not ready - do not accept a vector
-    assign stage5_ready = !stage5_valid || stage6_ready;
+    // stage 5b empty - accept a vector
+    // stage 5b full and stage 6 ready - accept a vector
+    // stage 5b full and stage 6 not ready - do not accept a vector
+    assign stage5b_ready = !stage5b_valid || stage6_ready;
 
     always_comb begin
-        max_entry_01   = (stage4_entry_t[0] > stage4_entry_t[1]) ? stage4_entry_t[0] : stage4_entry_t[1];
-        max_entry_23   = (stage4_entry_t[2] > stage4_entry_t[3]) ? stage4_entry_t[2] : stage4_entry_t[3];
-        max_entry_45   = (stage4_entry_t[4] > stage4_entry_t[5]) ? stage4_entry_t[4] : stage4_entry_t[5];
-        max_entry_0123 = (max_entry_01 > max_entry_23) ? max_entry_01 : max_entry_23;
-        max_entry_t    = (max_entry_0123 > max_entry_45) ? max_entry_0123 : max_entry_45;
+        max_entry_0123 = (stage5a_max_entry_01 > stage5a_max_entry_23) ? stage5a_max_entry_01 : stage5a_max_entry_23;
+        max_entry_t    = (max_entry_0123 > stage5a_max_entry_45) ? max_entry_0123 : stage5a_max_entry_45;
 
-        min_exit_01    = (stage4_exit_t[0] < stage4_exit_t[1]) ? stage4_exit_t[0] : stage4_exit_t[1];
-        min_exit_23    = (stage4_exit_t[2] < stage4_exit_t[3]) ? stage4_exit_t[2] : stage4_exit_t[3];
-        min_exit_45    = (stage4_exit_t[4] < stage4_exit_t[5]) ? stage4_exit_t[4] : stage4_exit_t[5];
-        min_exit_0123  = (min_exit_01 < min_exit_23) ? min_exit_01 : min_exit_23;
-        min_exit_t     = (min_exit_0123 < min_exit_45) ? min_exit_0123 : min_exit_45;
+        min_exit_0123  = (stage5a_min_exit_01 < stage5a_min_exit_23) ? stage5a_min_exit_01 : stage5a_min_exit_23;
+        min_exit_t     = (min_exit_0123 < stage5a_min_exit_45) ? min_exit_0123 : stage5a_min_exit_45;
     end
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            stage5_valid       <= 1'b0;
-            stage5_max_entry_t <= '0;
-            stage5_min_exit_t  <= '0;
-            stage5_reject      <= 1'b0;
-            stage5_object_id   <= '0;
-            stage5_color       <= '0;
+            stage5b_valid       <= 1'b0;
+            stage5b_max_entry_t <= '0;
+            stage5b_min_exit_t  <= '0;
+            stage5b_reject      <= 1'b0;
+            stage5b_object_id   <= '0;
+            stage5b_color       <= '0;
             for (int i = 0; i < 4; i++) begin
-                stage5_delta[i]    <= '0;
-                stage5_vertex_A[i] <= '0;
+                stage5b_delta[i]    <= '0;
+                stage5b_vertex_A[i] <= '0;
             end
-        end else if (stage5_ready) begin
-            stage5_valid <= stage4_valid;
-            if (stage4_valid) begin
-                stage5_max_entry_t <= max_entry_t;
-                stage5_min_exit_t  <= min_exit_t;
+        end else if (stage5b_ready) begin
+            stage5b_valid <= stage5a_valid;
+            if (stage5a_valid) begin
+                stage5b_max_entry_t <= max_entry_t;
+                stage5b_min_exit_t  <= min_exit_t;
 
                 // Metadata
-                stage5_reject    <= stage4_reject;
-                stage5_object_id <= stage4_object_id;
-                stage5_color     <= stage4_color;
+                stage5b_reject    <= stage5a_reject;
+                stage5b_object_id <= stage5a_object_id;
+                stage5b_color     <= stage5a_color;
                 for (int i = 0; i < 4; i++) begin
-                    stage5_delta[i]    <= stage4_delta[i];
-                    stage5_vertex_A[i] <= stage4_vertex_A[i];
+                    stage5b_delta[i]    <= stage5a_delta[i];
+                    stage5b_vertex_A[i] <= stage5a_vertex_A[i];
                 end
             end
         end
@@ -575,7 +624,7 @@ module LineClipper #(
     logic discard;
 
     assign stage6_ready = !stage6_valid || stage7_ready;
-    assign discard = stage5_reject || (stage5_max_entry_t > stage5_min_exit_t);
+    assign discard = stage5b_reject || (stage5b_max_entry_t > stage5b_min_exit_t);
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -590,17 +639,17 @@ module LineClipper #(
                 stage6_vertex_A[i] <= '0;
             end
         end else if (stage6_ready) begin
-            stage6_valid <= stage5_valid && !discard;
+            stage6_valid <= stage5b_valid && !discard;
 
-            if (stage5_valid && !discard) begin
-                stage6_max_entry_t <= stage5_max_entry_t;
-                stage6_min_exit_t  <= stage5_min_exit_t;
+            if (stage5b_valid && !discard) begin
+                stage6_max_entry_t <= stage5b_max_entry_t;
+                stage6_min_exit_t  <= stage5b_min_exit_t;
                 // Metadata
-                stage6_object_id <= stage5_object_id;
-                stage6_color     <= stage5_color;
+                stage6_object_id <= stage5b_object_id;
+                stage6_color     <= stage5b_color;
                 for (int i = 0; i < 4; i++) begin
-                    stage6_delta[i]    <= stage5_delta[i];
-                    stage6_vertex_A[i] <= stage5_vertex_A[i];
+                    stage6_delta[i]    <= stage5b_delta[i];
+                    stage6_vertex_A[i] <= stage5b_vertex_A[i];
                 end
             end
         end

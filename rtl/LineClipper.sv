@@ -785,64 +785,21 @@ module LineClipper #(
     );
 
     // -------------------------------------------------------------------------
-    // Stage 8 - add A and clamp the new vertices to the clip boundaries
+    // Stage 8 - add A to each product to get new vertices
     // -------------------------------------------------------------------------
 
-    // This stage also does clamping. If rounding down causes vertex to fall 
-    // outside of bounds, clamp to the boundary.
+    // Keep one extra bit for the signed clamp comparisons in stage 9.
+    logic signed [DATA_W:0]   stage8_vertex_1 [0:3];
+    logic signed [DATA_W:0]   stage8_vertex_2 [0:3];
+    logic [OBJECT_ID_W-1:0]   stage8_object_id;
+    logic [15:0]              stage8_color;
+    logic                     stage8_valid;
+    logic                     stage8_ready;
 
-    logic signed [DATA_W-1:0]      stage8_vertex_1 [0:3];
-    logic signed [DATA_W-1:0]      stage8_vertex_2 [0:3];
-    logic [OBJECT_ID_W-1:0]        stage8_object_id;
-    logic [15:0]                   stage8_color;
-    logic                          stage8_valid;
-    logic                          stage8_ready; 
-
-    // One extra bit keeps the comparisons and -w signed without overflow.
-    logic signed [DATA_W:0] vertex_1 [0:3];
-    logic signed [DATA_W:0] vertex_2 [0:3];
-    logic signed [DATA_W:0] clamped_vertex_1 [0:3];
-    logic signed [DATA_W:0] clamped_vertex_2 [0:3];
-
-    assign stage8_ready = !stage8_valid || i_line_ready;
-
-    always_comb begin
-        for (int i = 0; i < 4; i++) begin
-            vertex_1[i] = (DATA_W+1)'(
-                $signed(stage7_vertex_A[i]) +
-                (stage7_enter_prod[i] >>> T_FRAC_W));
-            vertex_2[i] = (DATA_W+1)'(
-                $signed(stage7_vertex_A[i]) +
-                (stage7_exit_prod[i] >>> T_FRAC_W));
-
-            clamped_vertex_1[i] = vertex_1[i];
-            clamped_vertex_2[i] = vertex_2[i];
-        end
-
-        // x and y must be between -w and w.
-        for (int i = 0; i < 2; i++) begin
-            if (vertex_1[i] < -vertex_1[3])
-                clamped_vertex_1[i] = -vertex_1[3];
-            else if (vertex_1[i] > vertex_1[3])
-                clamped_vertex_1[i] = vertex_1[3];
-
-            if (vertex_2[i] < -vertex_2[3])
-                clamped_vertex_2[i] = -vertex_2[3];
-            else if (vertex_2[i] > vertex_2[3])
-                clamped_vertex_2[i] = vertex_2[3];
-        end
-
-        // z must be between 0 and w. Leave w unchanged.
-        if (vertex_1[2] < 0)
-            clamped_vertex_1[2] = '0;
-        else if (vertex_1[2] > vertex_1[3])
-            clamped_vertex_1[2] = vertex_1[3];
-
-        if (vertex_2[2] < 0)
-            clamped_vertex_2[2] = '0;
-        else if (vertex_2[2] > vertex_2[3])
-            clamped_vertex_2[2] = vertex_2[3];
-    end
+    // stage 8 empty - accept a vector
+    // stage 8 full and stage 9 ready - accept a vector
+    // stage 8 full and stage 9 not ready - do not accept a vector
+    assign stage8_ready = !stage8_valid || stage9_ready;
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -858,8 +815,12 @@ module LineClipper #(
 
             if (stage7_valid) begin
                 for (int i = 0; i < 4; i++) begin
-                    stage8_vertex_1[i] <= DATA_W'(clamped_vertex_1[i]);
-                    stage8_vertex_2[i] <= DATA_W'(clamped_vertex_2[i]);
+                    stage8_vertex_1[i] <= (DATA_W+1)'(
+                        $signed(stage7_vertex_A[i]) +
+                        (stage7_enter_prod[i] >>> T_FRAC_W));
+                    stage8_vertex_2[i] <= (DATA_W+1)'(
+                        $signed(stage7_vertex_A[i]) +
+                        (stage7_exit_prod[i] >>> T_FRAC_W));
                 end
 
                 // Metadata
@@ -868,25 +829,96 @@ module LineClipper #(
             end
         end
     end
-    
+
     // -------------------------------------------------------------------------
-    // Stage 9 - format for output
+    // Stage 9 - clamp to the clip boundaries
     // -------------------------------------------------------------------------
 
-    assign o_vertex_1[0] = stage8_vertex_1[0];
-    assign o_vertex_1[1] = stage8_vertex_1[1];
-    assign o_vertex_1[2] = stage8_vertex_1[2];
-    assign o_vertex_1[3] = stage8_vertex_1[3];
+    logic signed [DATA_W-1:0] stage9_vertex_1 [0:3];
+    logic signed [DATA_W-1:0] stage9_vertex_2 [0:3];
+    logic [OBJECT_ID_W-1:0]   stage9_object_id;
+    logic [15:0]              stage9_color;
+    logic                     stage9_valid;
+    logic                     stage9_ready;
 
-    assign o_vertex_2[0] = stage8_vertex_2[0];
-    assign o_vertex_2[1] = stage8_vertex_2[1];
-    assign o_vertex_2[2] = stage8_vertex_2[2];
-    assign o_vertex_2[3] = stage8_vertex_2[3];
+    logic signed [DATA_W:0] clamped_vertex_1 [0:3];
+    logic signed [DATA_W:0] clamped_vertex_2 [0:3];
 
-    assign o_object_id = stage8_object_id;
-    assign o_color     = stage8_color;
+    // stage 9 empty - accept a vector
+    // stage 9 full and output ready - accept a vector
+    // stage 9 full and output not ready - do not accept a vector
+    assign stage9_ready = !stage9_valid || i_line_ready;
 
-    assign o_line_valid = stage8_valid && !rst;
+    always_comb begin
+        for (int i = 0; i < 4; i++) begin
+            clamped_vertex_1[i] = stage8_vertex_1[i];
+            clamped_vertex_2[i] = stage8_vertex_2[i];
+        end
+
+        // x and y must be between -w and w.
+        for (int i = 0; i < 2; i++) begin
+            if (stage8_vertex_1[i] < -stage8_vertex_1[3])
+                clamped_vertex_1[i] = -stage8_vertex_1[3];
+            else if (stage8_vertex_1[i] > stage8_vertex_1[3])
+                clamped_vertex_1[i] = stage8_vertex_1[3];
+
+            if (stage8_vertex_2[i] < -stage8_vertex_2[3])
+                clamped_vertex_2[i] = -stage8_vertex_2[3];
+            else if (stage8_vertex_2[i] > stage8_vertex_2[3])
+                clamped_vertex_2[i] = stage8_vertex_2[3];
+        end
+
+        // z must be between 0 and w. Leave w unchanged.
+        if (stage8_vertex_1[2] < 0)
+            clamped_vertex_1[2] = '0;
+        else if (stage8_vertex_1[2] > stage8_vertex_1[3])
+            clamped_vertex_1[2] = stage8_vertex_1[3];
+
+        if (stage8_vertex_2[2] < 0)
+            clamped_vertex_2[2] = '0;
+        else if (stage8_vertex_2[2] > stage8_vertex_2[3])
+            clamped_vertex_2[2] = stage8_vertex_2[3];
+    end
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            stage9_valid     <= 1'b0;
+            stage9_object_id <= '0;
+            stage9_color     <= '0;
+            for (int i = 0; i < 4; i++) begin
+                stage9_vertex_1[i] <= '0;
+                stage9_vertex_2[i] <= '0;
+            end
+        end else if (stage9_ready) begin
+            stage9_valid <= stage8_valid;
+
+            if (stage8_valid) begin
+                for (int i = 0; i < 4; i++) begin
+                    stage9_vertex_1[i] <= DATA_W'(clamped_vertex_1[i]);
+                    stage9_vertex_2[i] <= DATA_W'(clamped_vertex_2[i]);
+                end
+
+                // Metadata
+                stage9_object_id <= stage8_object_id;
+                stage9_color     <= stage8_color;
+            end
+        end
+    end
+
+    // Output
+    assign o_vertex_1[0] = stage9_vertex_1[0];
+    assign o_vertex_1[1] = stage9_vertex_1[1];
+    assign o_vertex_1[2] = stage9_vertex_1[2];
+    assign o_vertex_1[3] = stage9_vertex_1[3];
+
+    assign o_vertex_2[0] = stage9_vertex_2[0];
+    assign o_vertex_2[1] = stage9_vertex_2[1];
+    assign o_vertex_2[2] = stage9_vertex_2[2];
+    assign o_vertex_2[3] = stage9_vertex_2[3];
+
+    assign o_object_id = stage9_object_id;
+    assign o_color     = stage9_color;
+    assign o_line_valid = stage9_valid && !rst;
 
 endmodule
 

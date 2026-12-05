@@ -4,6 +4,7 @@
 `include "ObjectMatrixBuilder.sv"
 `include "EdgeAssembler.sv"
 `include "LineClipper.sv"
+`include "PerspectiveDivide.sv"
 
 `ifndef HEADSET_TOP_SV
 `define HEADSET_TOP_SV
@@ -24,9 +25,9 @@ module HeadsetTop #(
     input  logic                               i_frame_valid,
     output logic                               o_frame_ready,
 
-    // Clipped clip-space lines for downstream perspective division or testbench.
-    output logic signed [DATA_W-1:0]           o_line_vertex_1 [0:3],
-    output logic signed [DATA_W-1:0]           o_line_vertex_2 [0:3],
+    // NDC lines in Q2.16 for downstream viewport transformation or testbench.
+    output logic signed [DATA_W-1:0]           o_line_vertex_1 [0:2],
+    output logic signed [DATA_W-1:0]           o_line_vertex_2 [0:2],
     output logic        [OBJECT_ID_W-1:0]      o_line_object_id,
     output logic        [15:0]                 o_line_color,
     output logic                               o_line_valid,
@@ -109,6 +110,14 @@ module HeadsetTop #(
     logic [15:0]              assembled_color;
     logic                     assembled_valid;
     logic                     assembled_ready;
+
+    // LineClipper lines feed PerspectiveDivide, including backpressure.
+    logic signed [DATA_W-1:0] clipped_vertex_1 [0:3];
+    logic signed [DATA_W-1:0] clipped_vertex_2 [0:3];
+    logic [OBJECT_ID_W-1:0]   clipped_object_id;
+    logic [15:0]              clipped_color;
+    logic                     clipped_valid;
+    logic                     clipped_ready;
 
     // -------------------------------------------------------------------------
     // Scene controller
@@ -290,6 +299,31 @@ module HeadsetTop #(
         .i_color                 (assembled_color),
         .i_line_valid            (assembled_valid),
         .o_line_ready            (assembled_ready),
+        .o_vertex_1              (clipped_vertex_1),
+        .o_vertex_2              (clipped_vertex_2),
+        .o_object_id             (clipped_object_id),
+        .o_color                 (clipped_color),
+        .o_line_valid            (clipped_valid),
+        .i_line_ready            (clipped_ready)
+    );
+
+    // -------------------------------------------------------------------------
+    // Perspective divide
+    // -------------------------------------------------------------------------
+
+    PerspectiveDivide #(
+        .DATA_W(DATA_W),
+        .FRAC_W(FRAC_W),
+        .OBJECT_ID_W(OBJECT_ID_W)
+    ) perspective_divide (
+        .clk                     (clk),
+        .rst                     (rst),
+        .i_vertex_1              (clipped_vertex_1),
+        .i_vertex_2              (clipped_vertex_2),
+        .i_object_id             (clipped_object_id),
+        .i_color                 (clipped_color),
+        .i_line_valid            (clipped_valid),
+        .o_line_ready            (clipped_ready),
         .o_vertex_1              (o_line_vertex_1),
         .o_vertex_2              (o_line_vertex_2),
         .o_object_id             (o_line_object_id),

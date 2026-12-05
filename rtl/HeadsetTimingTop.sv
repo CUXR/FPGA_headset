@@ -14,8 +14,8 @@ module HeadsetTimingTop (
     localparam int DATA_W = 18;
     localparam int OBJECT_ID_W = 3;
 
-    logic signed [DATA_W-1:0] line_vertex_1 [0:3];
-    logic signed [DATA_W-1:0] line_vertex_2 [0:3];
+    logic signed [DATA_W-1:0] line_vertex_1 [0:2];
+    logic signed [DATA_W-1:0] line_vertex_2 [0:2];
     logic [OBJECT_ID_W-1:0]   line_object_id;
     logic [15:0]              line_color;
     logic                     line_valid;
@@ -40,11 +40,11 @@ module HeadsetTimingTop (
     // Fold every output data bit into a small, observable result.
     always_comb begin
         next_result_check = line_color;
-        for (int axis = 0; axis < 4; axis ++) begin
+        for (int axis = 0; axis < 3; axis ++) begin
             for (int bit_index = 0; bit_index < DATA_W; bit_index ++) begin
                 next_result_check[(axis*DATA_W + bit_index) % 16] ^=
                     line_vertex_1[axis][bit_index];
-                next_result_check[((axis+4)*DATA_W + bit_index) % 16] ^=
+                next_result_check[((axis+3)*DATA_W + bit_index) % 16] ^=
                     line_vertex_2[axis][bit_index];
             end
         end

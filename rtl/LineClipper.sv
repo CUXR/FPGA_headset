@@ -27,9 +27,6 @@ module LineClipper #(
     input  logic                     i_line_ready
 );
 
-    logic  input_accept;
-    assign input_accept = i_line_valid && o_line_ready;
-
     // -------------------------------------------------------------------------
     // Stage 1 - input
     // -------------------------------------------------------------------------

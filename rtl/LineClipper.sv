@@ -19,8 +19,8 @@ module LineClipper #(
     input  logic                     i_line_valid,
     output logic                     o_line_ready,
 
-    output logic signed [DATA_W-1:0] o_vertex_1 [0:3],
-    output logic signed [DATA_W-1:0] o_vertex_2 [0:3],
+    output logic signed [DATA_W-1:0] o_vertex_1 [0:2],  // x, y, w
+    output logic signed [DATA_W-1:0] o_vertex_2 [0:2],  // x, y, w
     output logic [OBJECT_ID_W-1:0]   o_object_id,
     output logic [15:0]              o_color,
     output logic                     o_line_valid,
@@ -36,8 +36,8 @@ module LineClipper #(
 
     logic signed [DATA_W:0]   stage1_gA [0:5];
     logic signed [DATA_W:0]   stage1_gB [0:5];
-    logic signed [DATA_W:0]   stage1_delta [0:3];
-    logic signed [DATA_W-1:0] stage1_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage1_delta [0:2];    // Only store x, y, w
+    logic signed [DATA_W-1:0] stage1_vertex_A [0:2]; // Only store x, y, w
     logic [OBJECT_ID_W-1:0]   stage1_object_id;
     logic [15:0]              stage1_color;
     logic                     stage1_valid;
@@ -48,7 +48,7 @@ module LineClipper #(
 
     logic signed [DATA_W:0] gA [0:5];
     logic signed [DATA_W:0] gB [0:5];
-    logic signed [DATA_W:0] delta [0:3];
+    logic signed [DATA_W:0] delta [0:2];
 
     // stage 1 empty - accept a vector
     // stage 1 full and stage 2 ready - accept a vector
@@ -81,9 +81,9 @@ module LineClipper #(
         gB[4] = bz;
         gB[5] = bw - bz;
 
-        for (int i = 0; i < 4; i ++) begin
-            delta[i] = i_vertex_2[i] - i_vertex_1[i];
-        end
+        delta[0] = i_vertex_2[0] - i_vertex_1[0];
+        delta[1] = i_vertex_2[1] - i_vertex_1[1];
+        delta[2] = i_vertex_2[3] - i_vertex_1[3];
     end
 
     always_ff @(posedge clk) begin
@@ -94,7 +94,7 @@ module LineClipper #(
                 stage1_gA[i] <= '0;
                 stage1_gB[i] <= '0;
             end
-            for (int i = 0; i < 4; i ++) begin
+            for (int i = 0; i < 3; i ++) begin
                 stage1_delta[i]    <= '0;
                 stage1_vertex_A[i] <= '0;
             end
@@ -108,10 +108,15 @@ module LineClipper #(
                     stage1_gA[i] <= gA[i];
                     stage1_gB[i] <= gB[i];
                 end
-                for (int i = 0; i < 4; i ++) begin
-                    stage1_delta[i]    <= delta[i];
-                    stage1_vertex_A[i] <= i_vertex_1[i];
-                end
+
+                stage1_delta[0]    <= delta[0];
+                stage1_delta[1]    <= delta[1];
+                stage1_delta[2]    <= delta[2];
+
+                stage1_vertex_A[0] <= i_vertex_1[0];
+                stage1_vertex_A[1] <= i_vertex_1[1];
+                stage1_vertex_A[2] <= i_vertex_1[3];
+
                 stage1_object_id <= i_object_id;
                 stage1_color     <= i_color;
             end
@@ -127,8 +132,8 @@ module LineClipper #(
     logic                     stage2_reject; // Any boundary has both outside
     logic [DATA_W+1:0]        stage2_numerator [0:5];
     logic [DATA_W+1:0]        stage2_denominator [0:5];
-    logic signed [DATA_W:0]   stage2_delta [0:3];
-    logic signed [DATA_W-1:0] stage2_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage2_delta [0:2];
+    logic signed [DATA_W-1:0] stage2_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage2_object_id;
     logic [15:0]              stage2_color;
     logic                     stage2_valid;
@@ -182,7 +187,7 @@ module LineClipper #(
                 stage2_numerator[i]   <= '0;
                 stage2_denominator[i] <= '0;
             end
-            for (int i = 0; i < 4; i ++) begin
+            for (int i = 0; i < 3; i ++) begin
                 stage2_delta[i]    <= '0;
                 stage2_vertex_A[i] <= '0;
             end
@@ -206,11 +211,11 @@ module LineClipper #(
                             {1'b0, abs_gA[i]} + {1'b0, abs_gB[i]};
                     end else begin
                         stage2_numerator[i]   <= '0;
-                        stage2_denominator[i] <= 1'b1;
+                        stage2_denominator[i] <= 'd1;
                     end
                 end
 
-                for (int i = 0; i < 4; i ++) begin
+                for (int i = 0; i < 3; i ++) begin
                     stage2_delta[i]    <= stage1_delta[i];
                     stage2_vertex_A[i] <= stage1_vertex_A[i];
                 end
@@ -242,32 +247,32 @@ module LineClipper #(
     logic [5:0]               stage3_enter;
     logic [5:0]               stage3_exit;
     logic                     stage3_reject;
-    logic signed [DATA_W:0]   stage3_delta [0:3];
-    logic signed [DATA_W-1:0] stage3_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage3_delta [0:2];
+    logic signed [DATA_W-1:0] stage3_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage3_object_id;
     logic [15:0]              stage3_color;
 
-    // 180. Must change IP if anything changes here.
-    localparam int META_W = 6 + 6 + 1 + 4*(DATA_W+1) +
-                           4*DATA_W + OBJECT_ID_W + 16;
+    // 143 bits with default parameters. Match div_u20_meta divisor TUSER width.
+    localparam int META_W = 6 + 6 + 1 + 3*(DATA_W+1) +
+                           3*DATA_W + OBJECT_ID_W + 16;
     logic [META_W-1:0] stage2_metadata;
     logic [META_W-1:0] stage3_metadata;
 
     assign stage2_metadata = {
         stage2_enter, stage2_exit, stage2_reject,
         stage2_delta[0], stage2_delta[1],
-        stage2_delta[2], stage2_delta[3],
+        stage2_delta[2],
         stage2_vertex_A[0], stage2_vertex_A[1],
-        stage2_vertex_A[2], stage2_vertex_A[3],
+        stage2_vertex_A[2],
         stage2_object_id, stage2_color
     };
 
     assign {
         stage3_enter, stage3_exit, stage3_reject,
         stage3_delta[0], stage3_delta[1],
-        stage3_delta[2], stage3_delta[3],
+        stage3_delta[2],
         stage3_vertex_A[0], stage3_vertex_A[1],
-        stage3_vertex_A[2], stage3_vertex_A[3],
+        stage3_vertex_A[2],
         stage3_object_id, stage3_color
     } = stage3_metadata;
 
@@ -432,8 +437,8 @@ module LineClipper #(
     logic [T_FRAC_W:0]        stage4_entry_t [0:5];
     logic [T_FRAC_W:0]        stage4_exit_t [0:5];
     logic                     stage4_reject;
-    logic signed [DATA_W:0]   stage4_delta [0:3];
-    logic signed [DATA_W-1:0] stage4_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage4_delta [0:2];
+    logic signed [DATA_W-1:0] stage4_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage4_object_id;
     logic [15:0]              stage4_color;
     logic                     stage4_valid;
@@ -464,7 +469,7 @@ module LineClipper #(
             stage4_reject    <= 1'b0;
             stage4_object_id <= '0;
             stage4_color     <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage4_delta[i]    <= '0;
                 stage4_vertex_A[i] <= '0;
             end
@@ -480,7 +485,7 @@ module LineClipper #(
                 stage4_reject    <= stage3_reject;
                 stage4_object_id <= stage3_object_id;
                 stage4_color     <= stage3_color;
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage4_delta[i]    <= stage3_delta[i];
                     stage4_vertex_A[i] <= stage3_vertex_A[i];
                 end
@@ -498,8 +503,8 @@ module LineClipper #(
     logic [T_FRAC_W:0]        stage5a_min_exit_23;
     logic [T_FRAC_W:0]        stage5a_min_exit_45;
     logic                     stage5a_reject;
-    logic signed [DATA_W:0]   stage5a_delta [0:3];
-    logic signed [DATA_W-1:0] stage5a_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage5a_delta [0:2];
+    logic signed [DATA_W-1:0] stage5a_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage5a_object_id;
     logic [15:0]              stage5a_color;
     logic                     stage5a_valid;
@@ -522,7 +527,7 @@ module LineClipper #(
             stage5a_reject       <= 1'b0;
             stage5a_object_id    <= '0;
             stage5a_color        <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage5a_delta[i]    <= '0;
                 stage5a_vertex_A[i] <= '0;
             end
@@ -540,7 +545,7 @@ module LineClipper #(
                 stage5a_reject    <= stage4_reject;
                 stage5a_object_id <= stage4_object_id;
                 stage5a_color     <= stage4_color;
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage5a_delta[i]    <= stage4_delta[i];
                     stage5a_vertex_A[i] <= stage4_vertex_A[i];
                 end
@@ -555,8 +560,8 @@ module LineClipper #(
     logic [T_FRAC_W:0]        stage5b_max_entry_t;
     logic [T_FRAC_W:0]        stage5b_min_exit_t;
     logic                     stage5b_reject;
-    logic signed [DATA_W:0]   stage5b_delta [0:3];
-    logic signed [DATA_W-1:0] stage5b_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage5b_delta [0:2];
+    logic signed [DATA_W-1:0] stage5b_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage5b_object_id;
     logic [15:0]              stage5b_color;
     logic                     stage5b_valid;
@@ -588,7 +593,7 @@ module LineClipper #(
             stage5b_reject      <= 1'b0;
             stage5b_object_id   <= '0;
             stage5b_color       <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage5b_delta[i]    <= '0;
                 stage5b_vertex_A[i] <= '0;
             end
@@ -602,7 +607,7 @@ module LineClipper #(
                 stage5b_reject    <= stage5a_reject;
                 stage5b_object_id <= stage5a_object_id;
                 stage5b_color     <= stage5a_color;
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage5b_delta[i]    <= stage5a_delta[i];
                     stage5b_vertex_A[i] <= stage5a_vertex_A[i];
                 end
@@ -616,8 +621,8 @@ module LineClipper #(
     
     logic [T_FRAC_W:0]        stage6_max_entry_t;
     logic [T_FRAC_W:0]        stage6_min_exit_t;
-    logic signed [DATA_W:0]   stage6_delta [0:3];
-    logic signed [DATA_W-1:0] stage6_vertex_A [0:3];
+    logic signed [DATA_W:0]   stage6_delta [0:2];
+    logic signed [DATA_W-1:0] stage6_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage6_object_id;
     logic [15:0]              stage6_color;
     logic                     stage6_valid;
@@ -636,7 +641,7 @@ module LineClipper #(
 
             stage6_object_id   <= '0;
             stage6_color       <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage6_delta[i]    <= '0;
                 stage6_vertex_A[i] <= '0;
             end
@@ -649,7 +654,7 @@ module LineClipper #(
                 // Metadata
                 stage6_object_id <= stage5b_object_id;
                 stage6_color     <= stage5b_color;
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage6_delta[i]    <= stage5b_delta[i];
                     stage6_vertex_A[i] <= stage5b_vertex_A[i];
                 end
@@ -663,9 +668,9 @@ module LineClipper #(
 
     localparam int CLIP_PROD_W = (DATA_W + 1) + (T_FRAC_W + 1);
 
-    logic signed [CLIP_PROD_W-1:0] stage7_enter_prod [0:3];
-    logic signed [CLIP_PROD_W-1:0] stage7_exit_prod [0:3];
-    logic signed [DATA_W-1:0]      stage7_vertex_A [0:3];
+    logic signed [CLIP_PROD_W-1:0] stage7_enter_prod [0:2];
+    logic signed [CLIP_PROD_W-1:0] stage7_exit_prod [0:2];
+    logic signed [DATA_W-1:0]      stage7_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]        stage7_object_id;
     logic [15:0]                   stage7_color;
     logic                          stage7_valid;
@@ -673,7 +678,7 @@ module LineClipper #(
 
     // The multiplier IP has two pipeline registers. Its clock enable also
     // advances both valid and metadata registers, so stalls keep them aligned.
-    logic signed [DATA_W-1:0] stage7_pipe_vertex_A [0:3];
+    logic signed [DATA_W-1:0] stage7_pipe_vertex_A [0:2];
     logic [OBJECT_ID_W-1:0]   stage7_pipe_object_id;
     logic [15:0]              stage7_pipe_color;
     logic                     stage7_pipe_valid;
@@ -688,7 +693,7 @@ module LineClipper #(
             stage7_valid          <= 1'b0;
             stage7_object_id      <= '0;
             stage7_color          <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage7_pipe_vertex_A[i] <= '0;
                 stage7_vertex_A[i]      <= '0;
             end
@@ -699,7 +704,7 @@ module LineClipper #(
             if (stage6_valid) begin
                 stage7_pipe_object_id <= stage6_object_id;
                 stage7_pipe_color     <= stage6_color;
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage7_pipe_vertex_A[i] <= stage6_vertex_A[i];
                 end
             end
@@ -707,7 +712,7 @@ module LineClipper #(
             if (stage7_pipe_valid) begin
                 stage7_object_id <= stage7_pipe_object_id;
                 stage7_color     <= stage7_pipe_color;
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage7_vertex_A[i] <= stage7_pipe_vertex_A[i];
                 end
             end
@@ -733,22 +738,13 @@ module LineClipper #(
         .P    (stage7_enter_prod[1])
     );
 
-    mult_s19_u17 enter_z_multiplier (
+    mult_s19_u17 enter_w_multiplier (
         .CLK  (clk),
         .A    (stage6_delta[2]),
         .B    (stage6_max_entry_t),
         .CE   (stage7_ready),
         .SCLR (rst),
         .P    (stage7_enter_prod[2])
-    );
-
-    mult_s19_u17 enter_w_multiplier (
-        .CLK  (clk),
-        .A    (stage6_delta[3]),
-        .B    (stage6_max_entry_t),
-        .CE   (stage7_ready),
-        .SCLR (rst),
-        .P    (stage7_enter_prod[3])
     );
 
     mult_s19_u17 exit_x_multiplier (
@@ -769,7 +765,7 @@ module LineClipper #(
         .P    (stage7_exit_prod[1])
     );
 
-    mult_s19_u17 exit_z_multiplier (
+    mult_s19_u17 exit_w_multiplier (
         .CLK  (clk),
         .A    (stage6_delta[2]),
         .B    (stage6_min_exit_t),
@@ -778,22 +774,13 @@ module LineClipper #(
         .P    (stage7_exit_prod[2])
     );
 
-    mult_s19_u17 exit_w_multiplier (
-        .CLK  (clk),
-        .A    (stage6_delta[3]),
-        .B    (stage6_min_exit_t),
-        .CE   (stage7_ready),
-        .SCLR (rst),
-        .P    (stage7_exit_prod[3])
-    );
-
     // -------------------------------------------------------------------------
     // Stage 8 - add A to each product to get new vertices
     // -------------------------------------------------------------------------
 
     // Keep one extra bit for the signed clamp comparisons in stage 9.
-    logic signed [DATA_W:0]   stage8_vertex_1 [0:3];
-    logic signed [DATA_W:0]   stage8_vertex_2 [0:3];
+    logic signed [DATA_W:0]   stage8_vertex_1 [0:2];
+    logic signed [DATA_W:0]   stage8_vertex_2 [0:2];
     logic [OBJECT_ID_W-1:0]   stage8_object_id;
     logic [15:0]              stage8_color;
     logic                     stage8_valid;
@@ -809,7 +796,7 @@ module LineClipper #(
             stage8_valid     <= 1'b0;
             stage8_object_id <= '0;
             stage8_color     <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage8_vertex_1[i] <= '0;
                 stage8_vertex_2[i] <= '0;
             end
@@ -817,7 +804,7 @@ module LineClipper #(
             stage8_valid <= stage7_valid;
 
             if (stage7_valid) begin
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage8_vertex_1[i] <= (DATA_W+1)'(
                         $signed(stage7_vertex_A[i]) +
                         (stage7_enter_prod[i] >>> T_FRAC_W));
@@ -837,15 +824,15 @@ module LineClipper #(
     // Stage 9 - clamp to the clip boundaries
     // -------------------------------------------------------------------------
 
-    logic signed [DATA_W-1:0] stage9_vertex_1 [0:3];
-    logic signed [DATA_W-1:0] stage9_vertex_2 [0:3];
+    logic signed [DATA_W-1:0] stage9_vertex_1 [0:2];
+    logic signed [DATA_W-1:0] stage9_vertex_2 [0:2];
     logic [OBJECT_ID_W-1:0]   stage9_object_id;
     logic [15:0]              stage9_color;
     logic                     stage9_valid;
     logic                     stage9_ready;
 
-    logic signed [DATA_W:0] clamped_vertex_1 [0:3];
-    logic signed [DATA_W:0] clamped_vertex_2 [0:3];
+    logic signed [DATA_W:0] clamped_vertex_1 [0:2];
+    logic signed [DATA_W:0] clamped_vertex_2 [0:2];
 
     // stage 9 empty - accept a vector
     // stage 9 full and output ready - accept a vector
@@ -853,34 +840,23 @@ module LineClipper #(
     assign stage9_ready = !stage9_valid || i_line_ready;
 
     always_comb begin
-        for (int i = 0; i < 4; i++) begin
+        for (int i = 0; i < 3; i++) begin
             clamped_vertex_1[i] = stage8_vertex_1[i];
             clamped_vertex_2[i] = stage8_vertex_2[i];
         end
 
         // x and y must be between -w and w.
         for (int i = 0; i < 2; i++) begin
-            if (stage8_vertex_1[i] < -stage8_vertex_1[3])
-                clamped_vertex_1[i] = -stage8_vertex_1[3];
-            else if (stage8_vertex_1[i] > stage8_vertex_1[3])
-                clamped_vertex_1[i] = stage8_vertex_1[3];
+            if (stage8_vertex_1[i] < -stage8_vertex_1[2])
+                clamped_vertex_1[i] = -stage8_vertex_1[2];
+            else if (stage8_vertex_1[i] > stage8_vertex_1[2])
+                clamped_vertex_1[i] = stage8_vertex_1[2];
 
-            if (stage8_vertex_2[i] < -stage8_vertex_2[3])
-                clamped_vertex_2[i] = -stage8_vertex_2[3];
-            else if (stage8_vertex_2[i] > stage8_vertex_2[3])
-                clamped_vertex_2[i] = stage8_vertex_2[3];
+            if (stage8_vertex_2[i] < -stage8_vertex_2[2])
+                clamped_vertex_2[i] = -stage8_vertex_2[2];
+            else if (stage8_vertex_2[i] > stage8_vertex_2[2])
+                clamped_vertex_2[i] = stage8_vertex_2[2];
         end
-
-        // z must be between 0 and w. Leave w unchanged.
-        if (stage8_vertex_1[2] < 0)
-            clamped_vertex_1[2] = '0;
-        else if (stage8_vertex_1[2] > stage8_vertex_1[3])
-            clamped_vertex_1[2] = stage8_vertex_1[3];
-
-        if (stage8_vertex_2[2] < 0)
-            clamped_vertex_2[2] = '0;
-        else if (stage8_vertex_2[2] > stage8_vertex_2[3])
-            clamped_vertex_2[2] = stage8_vertex_2[3];
     end
 
     always_ff @(posedge clk) begin
@@ -888,7 +864,7 @@ module LineClipper #(
             stage9_valid     <= 1'b0;
             stage9_object_id <= '0;
             stage9_color     <= '0;
-            for (int i = 0; i < 4; i++) begin
+            for (int i = 0; i < 3; i++) begin
                 stage9_vertex_1[i] <= '0;
                 stage9_vertex_2[i] <= '0;
             end
@@ -896,7 +872,7 @@ module LineClipper #(
             stage9_valid <= stage8_valid;
 
             if (stage8_valid) begin
-                for (int i = 0; i < 4; i++) begin
+                for (int i = 0; i < 3; i++) begin
                     stage9_vertex_1[i] <= DATA_W'(clamped_vertex_1[i]);
                     stage9_vertex_2[i] <= DATA_W'(clamped_vertex_2[i]);
                 end
@@ -912,16 +888,14 @@ module LineClipper #(
     assign o_vertex_1[0] = stage9_vertex_1[0];
     assign o_vertex_1[1] = stage9_vertex_1[1];
     assign o_vertex_1[2] = stage9_vertex_1[2];
-    assign o_vertex_1[3] = stage9_vertex_1[3];
 
     assign o_vertex_2[0] = stage9_vertex_2[0];
     assign o_vertex_2[1] = stage9_vertex_2[1];
     assign o_vertex_2[2] = stage9_vertex_2[2];
-    assign o_vertex_2[3] = stage9_vertex_2[3];
 
-    assign o_object_id = stage9_object_id;
-    assign o_color     = stage9_color;
-    assign o_line_valid = stage9_valid && !rst;
+    assign o_object_id   = stage9_object_id;
+    assign o_color       = stage9_color;
+    assign o_line_valid  = stage9_valid && !rst;
 
 endmodule
 

@@ -25,9 +25,9 @@ module HeadsetTop #(
     input  logic                               i_frame_valid,
     output logic                               o_frame_ready,
 
-    // NDC lines in Q2.16 for downstream viewport transformation or testbench.
-    output logic signed [DATA_W-1:0]           o_line_vertex_1 [0:2],
-    output logic signed [DATA_W-1:0]           o_line_vertex_2 [0:2],
+    // NDC x/y lines in Q2.16 for downstream viewport transformation or testbench.
+    output logic signed [DATA_W-1:0]           o_line_vertex_1 [0:1],
+    output logic signed [DATA_W-1:0]           o_line_vertex_2 [0:1],
     output logic        [OBJECT_ID_W-1:0]      o_line_object_id,
     output logic        [15:0]                 o_line_color,
     output logic                               o_line_valid,
@@ -111,9 +111,9 @@ module HeadsetTop #(
     logic                     assembled_valid;
     logic                     assembled_ready;
 
-    // LineClipper lines feed PerspectiveDivide, including backpressure.
-    logic signed [DATA_W-1:0] clipped_vertex_1 [0:3];
-    logic signed [DATA_W-1:0] clipped_vertex_2 [0:3];
+    // LineClipper x/y/w lines feed PerspectiveDivide, including backpressure.
+    logic signed [DATA_W-1:0] clipped_vertex_1 [0:2];
+    logic signed [DATA_W-1:0] clipped_vertex_2 [0:2];
     logic [OBJECT_ID_W-1:0]   clipped_object_id;
     logic [15:0]              clipped_color;
     logic                     clipped_valid;

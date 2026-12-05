@@ -51,7 +51,7 @@ module tb_HeadsetTop;
         $dumpvars(0, dut.scene_controller.o_vvp_camera_sin[0], dut.scene_controller.o_vvp_camera_sin[1], dut.scene_controller.o_vvp_camera_sin[2]);
         $dumpvars(0, dut.scene_controller.o_vvp_camera_cos[0], dut.scene_controller.o_vvp_camera_cos[1], dut.scene_controller.o_vvp_camera_cos[2]);
 
-        repeat (4) @(negedge clk);
+        repeat (40) @(negedge clk);
         rst = 1'b0;
         @(negedge clk);
         i_frame_valid = 1'b1;

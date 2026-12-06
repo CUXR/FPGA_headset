@@ -13,15 +13,23 @@ module HeadsetTimingTop (
 );
     localparam int DATA_W = 18;
     localparam int OBJECT_ID_W = 3;
+    localparam int H_RES = 1280;
+    localparam int V_RES = 720;
+    localparam int X_W = $clog2(H_RES);
+    localparam int Y_W = $clog2(V_RES);
 
-    logic signed [DATA_W-1:0] line_vertex_1 [0:3];
-    logic signed [DATA_W-1:0] line_vertex_2 [0:3];
+    logic [X_W-1:0]           line_x_1;
+    logic [Y_W-1:0]           line_y_1;
+    logic [X_W-1:0]           line_x_2;
+    logic [Y_W-1:0]           line_y_2;
     logic [OBJECT_ID_W-1:0]   line_object_id;
     logic [15:0]              line_color;
     logic                     line_valid;
     logic [15:0]              next_result_check;
 
     HeadsetTop #(
+        .H_RES(H_RES),
+        .V_RES(V_RES),
         .DATA_W(DATA_W),
         .OBJECT_ID_W(OBJECT_ID_W)
     ) headset_top (
@@ -29,8 +37,10 @@ module HeadsetTimingTop (
         .rst              (rst),
         .i_frame_valid    (!rst),
         .o_frame_ready    (frame_ready),
-        .o_line_vertex_1  (line_vertex_1),
-        .o_line_vertex_2  (line_vertex_2),
+        .o_x_1            (line_x_1),
+        .o_y_1            (line_y_1),
+        .o_x_2            (line_x_2),
+        .o_y_2            (line_y_2),
         .o_line_object_id (line_object_id),
         .o_line_color     (line_color),
         .o_line_valid     (line_valid),
@@ -40,13 +50,13 @@ module HeadsetTimingTop (
     // Fold every output data bit into a small, observable result.
     always_comb begin
         next_result_check = line_color;
-        for (int axis = 0; axis < 4; axis ++) begin
-            for (int bit_index = 0; bit_index < DATA_W; bit_index ++) begin
-                next_result_check[(axis*DATA_W + bit_index) % 16] ^=
-                    line_vertex_1[axis][bit_index];
-                next_result_check[((axis+4)*DATA_W + bit_index) % 16] ^=
-                    line_vertex_2[axis][bit_index];
-            end
+        for (int bit_index = 0; bit_index < X_W; bit_index ++) begin
+            next_result_check[bit_index % 16] ^= line_x_1[bit_index];
+            next_result_check[(X_W + Y_W + bit_index) % 16] ^= line_x_2[bit_index];
+        end
+        for (int bit_index = 0; bit_index < Y_W; bit_index ++) begin
+            next_result_check[(X_W + bit_index) % 16] ^= line_y_1[bit_index];
+            next_result_check[(2*X_W + Y_W + bit_index) % 16] ^= line_y_2[bit_index];
         end
         for (int bit_index = 0; bit_index < OBJECT_ID_W; bit_index ++) begin
             next_result_check[bit_index] ^= line_object_id[bit_index];

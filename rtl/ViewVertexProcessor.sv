@@ -406,7 +406,6 @@ module ViewVertexProcessor #(
         engine_operation      = 1'b1;
 
         engine_vec_in_valid   = 1'b0;
-        engine_mat_in_valid   = 1'b0;
         engine_mat_out_ready  = 1'b0;
         inverse_mat_in_valid  = 1'b0;
         inverse_mat_out_ready = 1'b0;
@@ -534,7 +533,6 @@ module ViewVertexProcessor #(
             STATE_LOAD_PVO: begin
                 engine_operation = 1'b0;
                 left_matrix_select = 2'b00;
-                engine_mat_in_valid = engine_mat_out_valid;
                 // The input pipeline is empty after the object calculation.
                 engine_mat_out_ready = 1'b1;
 
@@ -546,10 +544,11 @@ module ViewVertexProcessor #(
                 next_state = STATE_IDLE;
             end
         endcase
-
-        if (engine_operation && engine_vec_in_valid && engine_vec_counter == 0)
-            engine_mat_in_valid = 1'b1;
     end
+    
+    assign engine_mat_in_valid =
+        (state == STATE_LOAD_PVO) ? engine_mat_out_valid :
+        (engine_operation && engine_vec_in_valid && (engine_vec_counter == 3'd0));
 
 endmodule
 

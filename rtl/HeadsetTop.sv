@@ -3,6 +3,9 @@
 `include "ViewVertexProcessor.sv"
 `include "ObjectMatrixBuilder.sv"
 `include "EdgeAssembler.sv"
+`include "LineClipper.sv"
+`include "PerspectiveDivide.sv"
+`include "ViewportTransform.sv"
 
 `ifndef HEADSET_TOP_SV
 `define HEADSET_TOP_SV
@@ -14,7 +17,9 @@ module HeadsetTop #(
     parameter int V_RES       = 720,
     parameter int DATA_W      = 18,
     parameter int FRAC_W      = 10,
-    parameter int OBJECT_ID_W = 3
+    parameter int OBJECT_ID_W = 3,
+    parameter int X_W         = $clog2(H_RES),
+    parameter int Y_W         = $clog2(V_RES)
 ) (
     input  logic                               clk,
     input  logic                               rst,
@@ -23,9 +28,11 @@ module HeadsetTop #(
     input  logic                               i_frame_valid,
     output logic                               o_frame_ready,
 
-    // Clip-space lines for a downstream clipper or testbench.
-    output logic signed [DATA_W-1:0]           o_line_vertex_1 [0:3],
-    output logic signed [DATA_W-1:0]           o_line_vertex_2 [0:3],
+    // Integer pixel endpoints for the line rasterizer.
+    output logic        [X_W-1:0]              o_x_1,
+    output logic        [Y_W-1:0]              o_y_1,
+    output logic        [X_W-1:0]              o_x_2,
+    output logic        [Y_W-1:0]              o_y_2,
     output logic        [OBJECT_ID_W-1:0]      o_line_object_id,
     output logic        [15:0]                 o_line_color,
     output logic                               o_line_valid,
@@ -100,6 +107,30 @@ module HeadsetTop #(
     logic [4:0]               edge_read_addr;
     logic [5:0]               edge_data;
     logic                     edge_valid;
+
+    // EdgeAssembler to LineClipper
+    logic signed [DATA_W-1:0] assembled_vertex_1 [0:3];
+    logic signed [DATA_W-1:0] assembled_vertex_2 [0:3];
+    logic [OBJECT_ID_W-1:0]   assembled_object_id;
+    logic [15:0]              assembled_color;
+    logic                     assembled_valid;
+    logic                     assembled_ready;
+
+    // LineClipper to PerspectiveDivide
+    logic signed [DATA_W-1:0] clipped_vertex_1 [0:2];
+    logic signed [DATA_W-1:0] clipped_vertex_2 [0:2];
+    logic [OBJECT_ID_W-1:0]   clipped_object_id;
+    logic [15:0]              clipped_color;
+    logic                     clipped_valid;
+    logic                     clipped_ready;
+
+    // PerspectiveDivide to ViewportTransform
+    logic signed [DATA_W-1:0] ndc_vertex_1 [0:1];
+    logic signed [DATA_W-1:0] ndc_vertex_2 [0:1];
+    logic [OBJECT_ID_W-1:0]   ndc_object_id;
+    logic [15:0]              ndc_color;
+    logic                     ndc_valid;
+    logic                     ndc_ready;
 
     // -------------------------------------------------------------------------
     // Scene controller
@@ -255,13 +286,93 @@ module HeadsetTop #(
         .o_edge_read_addr        (edge_read_addr),
         .i_edge_data             (edge_data),
         .i_edge_valid            (edge_valid),
-        .o_vertex_1              (o_line_vertex_1),
-        .o_vertex_2              (o_line_vertex_2),
+        .o_vertex_1              (assembled_vertex_1),
+        .o_vertex_2              (assembled_vertex_2),
+        .o_object_id             (assembled_object_id),
+        .o_color                 (assembled_color),
+        .o_vertex_valid          (assembled_valid),
+        .i_vertex_ready          (assembled_ready),
+        .o_object_done           (ea_object_done)
+    );
+
+    // -------------------------------------------------------------------------
+    // Line clipper
+    // -------------------------------------------------------------------------
+
+    LineClipper #(
+        .DATA_W(DATA_W),
+        .FRAC_W(FRAC_W),
+        .OBJECT_ID_W(OBJECT_ID_W)
+    ) line_clipper (
+        .clk                     (clk),
+        .rst                     (rst),
+        .i_vertex_1              (assembled_vertex_1),
+        .i_vertex_2              (assembled_vertex_2),
+        .i_object_id             (assembled_object_id),
+        .i_color                 (assembled_color),
+        .i_line_valid            (assembled_valid),
+        .o_line_ready            (assembled_ready),
+        .o_vertex_1              (clipped_vertex_1),
+        .o_vertex_2              (clipped_vertex_2),
+        .o_object_id             (clipped_object_id),
+        .o_color                 (clipped_color),
+        .o_line_valid            (clipped_valid),
+        .i_line_ready            (clipped_ready)
+    );
+
+    // -------------------------------------------------------------------------
+    // Perspective divide
+    // -------------------------------------------------------------------------
+
+    PerspectiveDivide #(
+        .DATA_W(DATA_W),
+        .FRAC_W(FRAC_W),
+        .OBJECT_ID_W(OBJECT_ID_W)
+    ) perspective_divide (
+        .clk                     (clk),
+        .rst                     (rst),
+        .i_vertex_1              (clipped_vertex_1),
+        .i_vertex_2              (clipped_vertex_2),
+        .i_object_id             (clipped_object_id),
+        .i_color                 (clipped_color),
+        .i_line_valid            (clipped_valid),
+        .o_line_ready            (clipped_ready),
+        .o_vertex_1              (ndc_vertex_1),
+        .o_vertex_2              (ndc_vertex_2),
+        .o_object_id             (ndc_object_id),
+        .o_color                 (ndc_color),
+        .o_line_valid            (ndc_valid),
+        .i_line_ready            (ndc_ready)
+    );
+
+    // -------------------------------------------------------------------------
+    // Viewport transform
+    // -------------------------------------------------------------------------
+
+    ViewportTransform #(
+        .DATA_W(DATA_W),
+        .OBJECT_ID_W(OBJECT_ID_W),
+        .HEIGHT(V_RES),
+        .WIDTH(H_RES),
+        .X_W(X_W),
+        .Y_W(Y_W)
+    ) viewport_transform (
+        .clk                     (clk),
+        .rst                     (rst),
+        .i_vertex_1              (ndc_vertex_1),
+        .i_vertex_2              (ndc_vertex_2),
+        .i_object_id             (ndc_object_id),
+        .i_color                 (ndc_color),
+        .i_line_valid            (ndc_valid),
+        .o_line_ready            (ndc_ready),
+        .o_x_1                   (o_x_1),
+        .o_y_1                   (o_y_1),
+        .o_x_2                   (o_x_2),
+        .o_y_2                   (o_y_2),
         .o_object_id             (o_line_object_id),
         .o_color                 (o_line_color),
-        .o_vertex_valid          (o_line_valid),
-        .i_vertex_ready          (i_line_ready),
-        .o_object_done           (ea_object_done)
+        .o_line_valid            (o_line_valid),
+        .i_line_ready            (i_line_ready)
     );
 
 endmodule

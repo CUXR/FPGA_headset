@@ -64,6 +64,7 @@ module LineRasterizer #(
     logic [15:0]             color;
     logic [OBJECT_ID_W-1:0]  object_id;
     logic signed [ERR_W-1:0] error;
+    logic signed [ERR_W-1:0] delta_both;
     logic signed [ERR_W:0]   doubled_error;
     logic                    move_x;
     logic                    move_y;
@@ -77,40 +78,53 @@ module LineRasterizer #(
     
     logic [X_W-1:0]          next_x;
     logic [Y_W-1:0]          next_y;
+
     logic signed [ERR_W-1:0] next_error;
-    
+    logic signed [ERR_W-1:0] error_x;
+    logic signed [ERR_W-1:0] error_y;
+    logic signed [ERR_W-1:0] error_xy;
+
+    assign error_x  = error - ERR_W'(dy_ext);
+    assign error_y  = error + ERR_W'(dx_ext);
+    assign error_xy = error + delta_both;
+
     // Next pixel logic
     always_comb begin
-        next_x     = current_x;
-        next_y     = current_y;
-        next_error = error;
+        next_x = current_x;
+        next_y = current_y;
 
         if (move_x) begin
             // Move in correct direction
-            next_x     = step_x ? current_x + 1'b1 : current_x - 1'b1;
-            next_error = next_error - ERR_W'(dy_ext);
+            next_x = step_x ? current_x + 1'b1 : current_x - 1'b1;
         end
 
         if (move_y) begin
             // Move in correct direction
-            next_y     = step_y ? current_y + 1'b1 : current_y - 1'b1;
-            next_error = next_error + ERR_W'(dx_ext);
+            next_y = step_y ? current_y + 1'b1 : current_y - 1'b1;
         end
+
+        case ({move_y, move_x})
+            2'b00: next_error = error;
+            2'b01: next_error = error_x;
+            2'b10: next_error = error_y;
+            2'b11: next_error = error_xy;
+        endcase
     end
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            current_x <= '0;
-            current_y <= '0;
-            target_x  <= '0;
-            target_y  <= '0;
-            dx        <= '0;
-            dy        <= '0;
-            step_x    <= '0;
-            step_y    <= '0;
-            color     <= '0;
-            object_id <= '0;
-            error     <= '0;
+            current_x  <= '0;
+            current_y  <= '0;
+            target_x   <= '0;
+            target_y   <= '0;
+            dx         <= '0;
+            dy         <= '0;
+            step_x     <= '0;
+            step_y     <= '0;
+            color      <= '0;
+            object_id  <= '0;
+            error      <= '0;
+            delta_both <= '0;
         end else if (o_line_ready && i_line_valid) begin
             current_x <= i_x_1;
             current_y <= i_y_1;
@@ -124,7 +138,8 @@ module LineRasterizer #(
             object_id <= i_object_id;
         end else if (state == STATE_INIT) begin
             // Was giving timing issues. Moved to own cycle.
-            error <= ERR_W'(dx_ext) - ERR_W'(dy_ext);
+            error      <= ERR_W'(dx_ext) - ERR_W'(dy_ext);
+            delta_both <= ERR_W'(dx_ext) - ERR_W'(dy_ext);
         end else if (o_pixel_valid && i_pixel_ready) begin
             if (!(current_x == target_x && current_y == target_y)) begin
                 current_x <= next_x;

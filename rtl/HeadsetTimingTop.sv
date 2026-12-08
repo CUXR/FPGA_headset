@@ -6,7 +6,7 @@
 
 module HeadsetTimingTop (
     input  logic        clk_100,
-    input  logic        rst,
+    input  logic        rst_n,  // Off-chip reset button (active low)
     output logic [15:0] result_check,
     output logic        result_valid,
     output logic        frame_ready
@@ -19,9 +19,13 @@ module HeadsetTimingTop (
     localparam int Y_W = $clog2(V_RES);
 
     logic clk_200;
+    logic rst;
     logic clock_locked;
     logic clock_reset;
-    logic core_rst;
+    logic core_rst = 1'b1;
+
+    // The board button is active low; internal resets are active high.
+    assign rst = !rst_n;
 
     clk_wiz_100_200 clock_wizard (
         .clk_out1 (clk_200),
@@ -43,7 +47,15 @@ module HeadsetTimingTop (
         end
     end
 
-    assign core_rst = reset_sync[1];
+    // Separate distribution register so Vivado can replicate the reset driver.
+    // Only the synchronizer above needs ASYNC_REG.
+    always_ff @(posedge clk_200 or posedge clock_reset) begin
+        if (clock_reset) begin
+            core_rst <= 1'b1;
+        end else begin
+            core_rst <= reset_sync[1];
+        end
+    end
 
     logic [X_W-1:0] pixel_x;
     logic [Y_W-1:0] pixel_y;

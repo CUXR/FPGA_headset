@@ -1,0 +1,15 @@
+vhdl xil_defaultlib  \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_v_tc_0_0/sim/HDMI_BLOCK_v_tc_0_0.vhd" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_proc_sys_reset_0_0/sim/HDMI_BLOCK_proc_sys_reset_0_0.vhd" \
+"../../../../../IP/ipshared/d57c/src/ClockGen.vhd" \
+"../../../../../IP/ipshared/d57c/src/SyncAsync.vhd" \
+"../../../../../IP/ipshared/d57c/src/SyncAsyncReset.vhd" \
+"../../../../../IP/ipshared/d57c/src/DVI_Constants.vhd" \
+"../../../../../IP/ipshared/d57c/src/OutputSERDES.vhd" \
+"../../../../../IP/ipshared/d57c/src/TMDS_Encoder.vhd" \
+"../../../../../IP/ipshared/d57c/src/rgb2dvi.vhd" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_rgb2dvi_0_1_1/sim/HDMI_BLOCK_rgb2dvi_0_1.vhd" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_proc_sys_reset_1_0/sim/HDMI_BLOCK_proc_sys_reset_1_0.vhd" \
+
+# Do not sort compile order
+nosort

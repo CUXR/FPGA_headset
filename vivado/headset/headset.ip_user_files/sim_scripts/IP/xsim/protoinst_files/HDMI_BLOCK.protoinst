@@ -1,0 +1,32 @@
+{
+	"version": "1.0",
+	"modules": {
+		"HDMI_BLOCK": {
+			"proto_instances": {
+				"/hdmi_axi_test_source_0/m_axis_video": {
+					"interface": "xilinx.com:interface:axis:1.0",
+					"ports": {
+						"ACLK": { "actual": "aclk"},
+						"ARESETN": { "actual": "aresetn"},
+						"TDATA": { "actual": "m_axis_video_tdata[23:0]"},
+						"TLAST": { "actual": "m_axis_video_tlast"},
+						"TREADY": { "actual": "m_axis_video_tready"},
+						"TUSER": { "actual": "m_axis_video_tuser[0:0]"},
+						"TVALID": { "actual": "m_axis_video_tvalid"}
+					}
+				},
+				"/v_axi4s_vid_out_0/video_in": {
+					"interface": "xilinx.com:interface:axis:1.0",
+					"ports": {
+						"ACLK": { "actual": "aclk"},
+						"TDATA": { "actual": "s_axis_video_tdata[23:0]"},
+						"TLAST": { "actual": "s_axis_video_tlast"},
+						"TREADY": { "actual": "s_axis_video_tready"},
+						"TUSER": { "actual": "s_axis_video_tuser"},
+						"TVALID": { "actual": "s_axis_video_tvalid"}
+					}
+				}
+			}
+		}
+	}
+}

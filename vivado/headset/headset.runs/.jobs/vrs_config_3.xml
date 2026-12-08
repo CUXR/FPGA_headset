@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<Runs Version="1" Minor="0">
+	<Run Id="HDMI_BLOCK_clk_wiz_0_0_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_clk_wiz_0_0_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Run Id="HDMI_BLOCK_hdmi_axi_test_source_0_0_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_hdmi_axi_test_source_0_0_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Run Id="HDMI_BLOCK_proc_sys_reset_0_0_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_proc_sys_reset_0_0_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Run Id="HDMI_BLOCK_proc_sys_reset_1_0_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_proc_sys_reset_1_0_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Run Id="HDMI_BLOCK_rgb2dvi_0_1_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_rgb2dvi_0_1_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Run Id="HDMI_BLOCK_v_axi4s_vid_out_0_0_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_v_axi4s_vid_out_0_0_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Run Id="HDMI_BLOCK_v_tc_0_0_synth_1" LaunchDir="C:/Users/miket/cuxr/FPGA_headset/vivado/headset/headset.runs/HDMI_BLOCK_v_tc_0_0_synth_1" FlowId="Vivado_Synthesis" FromStepId="vivado" ToStepId="vivado"/>
+	<Parameters>
+		<Parameter Name="runs.monitorLSFJobs" Val="true" Type="bool"/>
+		<Parameter Name="runs.enableClusterConf" Val="true" Type="bool"/>
+		<Parameter Name="general.shortenLongPath" Val="true" Type="bool"/>
+		<Parameter Name="general.usePosixSpawnForFork" Val="true" Type="bool"/>
+	</Parameters>
+	<ProductInfo Name="vivado"/>
+</Runs>
+

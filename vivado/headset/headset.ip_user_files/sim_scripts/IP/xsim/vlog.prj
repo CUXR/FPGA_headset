@@ -1,0 +1,15 @@
+verilog xil_defaultlib -i "../../../../../../../../../../AMDDesignTools/2026.1/Vivado/data/rsb/busdef" --include "../../../../../IP/ipshared/ee6d" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_clk_wiz_0_0/HDMI_BLOCK_clk_wiz_0_0_clk_wiz.v" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_clk_wiz_0_0/HDMI_BLOCK_clk_wiz_0_0.v" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_v_axi4s_vid_out_0_0/sim/HDMI_BLOCK_v_axi4s_vid_out_0_0.v" \
+
+sv xil_defaultlib -i "../../../../../../../../../../AMDDesignTools/2026.1/Vivado/data/rsb/busdef" --include "../../../../../IP/ipshared/ee6d" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/ip/HDMI_BLOCK_hdmi_axi_test_source_0_0/sim/HDMI_BLOCK_hdmi_axi_test_source_0_0.sv" \
+
+verilog xil_defaultlib -i "../../../../../../../../../../AMDDesignTools/2026.1/Vivado/data/rsb/busdef" --include "../../../../../IP/ipshared/ee6d" \
+"../../../../../../../../FPGA Headset.gen/sources_1/bd/HDMI_BLOCK/sim/HDMI_BLOCK.v" \
+
+verilog xil_defaultlib "glbl.v"
+
+# Do not sort compile order
+nosort

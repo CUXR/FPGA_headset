@@ -34,24 +34,22 @@ module LineRasterizer #(
 );
     localparam int ERR_W = ((X_W > Y_W) ? X_W : Y_W) + 2;
 
-    localparam logic STATE_IDLE = 1'b0;
-    localparam logic STATE_DRAW = 1'b1;
+    localparam logic [1:0] STATE_IDLE = 2'b00;
+    localparam logic [1:0] STATE_INIT = 2'b01;
+    localparam logic [1:0] STATE_DRAW = 2'b10;
 
-    logic state;
-    logic next_state;
+    logic [1:0] state;
+    logic [1:0] next_state;
 
     logic [X_W-1:0]          idle_dx;
     logic [Y_W-1:0]          idle_dy;
     logic                    idle_step_x;
     logic                    idle_step_y;
-    logic signed [ERR_W-1:0] idle_error;
 
     assign idle_dx     = (i_x_2 >= i_x_1) ? i_x_2 - i_x_1 : i_x_1 - i_x_2;
     assign idle_dy     = (i_y_2 >= i_y_1) ? i_y_2 - i_y_1 : i_y_1 - i_y_2;
     assign idle_step_x = (i_x_1 < i_x_2) ? 1'b1 : 1'b0;
     assign idle_step_y = (i_y_1 < i_y_2) ? 1'b1 : 1'b0;
-    assign idle_error  = ERR_W'($signed({1'b0, idle_dx}))
-                       - ERR_W'($signed({1'b0, idle_dy}));
 
     logic [X_W-1:0]          current_x;
     logic [Y_W-1:0]          current_y;
@@ -64,7 +62,7 @@ module LineRasterizer #(
     logic                    step_x;
     logic                    step_y;
     logic [15:0]             color;
-    logic [OBJECT_ID_W-1:0] object_id;
+    logic [OBJECT_ID_W-1:0]  object_id;
     logic signed [ERR_W-1:0] error;
     logic signed [ERR_W:0]   doubled_error;
     logic                    move_x;
@@ -124,7 +122,9 @@ module LineRasterizer #(
             step_y    <= idle_step_y;
             color     <= i_color;
             object_id <= i_object_id;
-            error     <= idle_error;
+        end else if (state == STATE_INIT) begin
+            // Was giving timing issues. Moved to own cycle.
+            error <= ERR_W'(dx_ext) - ERR_W'(dy_ext);
         end else if (o_pixel_valid && i_pixel_ready) begin
             if (!(current_x == target_x && current_y == target_y)) begin
                 current_x <= next_x;
@@ -160,8 +160,14 @@ module LineRasterizer #(
                 o_pixel_valid = 1'b0;
 
                 if (o_line_ready && i_line_valid) begin
-                    next_state = STATE_DRAW;
+                    next_state = STATE_INIT;
                 end
+            end
+            STATE_INIT: begin
+                o_line_ready  = 1'b0;
+                o_pixel_valid = 1'b0;
+
+                next_state = STATE_DRAW;
             end
             STATE_DRAW: begin
                 o_line_ready  = 1'b0;

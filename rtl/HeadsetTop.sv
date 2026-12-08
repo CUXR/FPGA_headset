@@ -6,6 +6,7 @@
 `include "LineClipper.sv"
 `include "PerspectiveDivide.sv"
 `include "ViewportTransform.sv"
+`include "LineRasterizer.sv"
 
 `ifndef HEADSET_TOP_SV
 `define HEADSET_TOP_SV
@@ -28,15 +29,12 @@ module HeadsetTop #(
     input  logic                               i_frame_valid,
     output logic                               o_frame_ready,
 
-    // Integer pixel endpoints for the line rasterizer.
-    output logic        [X_W-1:0]              o_x_1,
-    output logic        [Y_W-1:0]              o_y_1,
-    output logic        [X_W-1:0]              o_x_2,
-    output logic        [Y_W-1:0]              o_y_2,
-    output logic        [OBJECT_ID_W-1:0]      o_line_object_id,
-    output logic        [15:0]                 o_line_color,
-    output logic                               o_line_valid,
-    input  logic                               i_line_ready
+    // Rasterized framebuffer writes, held until accepted.
+    output logic        [X_W-1:0]              o_pixel_x,
+    output logic        [Y_W-1:0]              o_pixel_y,
+    output logic        [15:0]                 o_pixel_color,
+    output logic                               o_pixel_valid,
+    input  logic                               i_pixel_ready
 );
 
     // Default Python camera: origin, zero rotation, looking along +Z.
@@ -131,6 +129,16 @@ module HeadsetTop #(
     logic [15:0]              ndc_color;
     logic                     ndc_valid;
     logic                     ndc_ready;
+
+    // ViewportTransform to LineRasterizer
+    logic [X_W-1:0]          screen_x_1;
+    logic [Y_W-1:0]          screen_y_1;
+    logic [X_W-1:0]          screen_x_2;
+    logic [Y_W-1:0]          screen_y_2;
+    logic [OBJECT_ID_W-1:0] screen_object_id;
+    logic [15:0]            screen_color;
+    logic                   screen_valid;
+    logic                   screen_ready;
 
     // -------------------------------------------------------------------------
     // Scene controller
@@ -365,14 +373,42 @@ module HeadsetTop #(
         .i_color                 (ndc_color),
         .i_line_valid            (ndc_valid),
         .o_line_ready            (ndc_ready),
-        .o_x_1                   (o_x_1),
-        .o_y_1                   (o_y_1),
-        .o_x_2                   (o_x_2),
-        .o_y_2                   (o_y_2),
-        .o_object_id             (o_line_object_id),
-        .o_color                 (o_line_color),
-        .o_line_valid            (o_line_valid),
-        .i_line_ready            (i_line_ready)
+        .o_x_1                   (screen_x_1),
+        .o_y_1                   (screen_y_1),
+        .o_x_2                   (screen_x_2),
+        .o_y_2                   (screen_y_2),
+        .o_object_id             (screen_object_id),
+        .o_color                 (screen_color),
+        .o_line_valid            (screen_valid),
+        .i_line_ready            (screen_ready)
+    );
+
+    // -------------------------------------------------------------------------
+    // Line rasterizer
+    // -------------------------------------------------------------------------
+
+    LineRasterizer #(
+        .OBJECT_ID_W(OBJECT_ID_W),
+        .HEIGHT(V_RES),
+        .WIDTH(H_RES),
+        .X_W(X_W),
+        .Y_W(Y_W)
+    ) line_rasterizer (
+        .clk                     (clk),
+        .rst                     (rst),
+        .i_x_1                   (screen_x_1),
+        .i_y_1                   (screen_y_1),
+        .i_x_2                   (screen_x_2),
+        .i_y_2                   (screen_y_2),
+        .i_object_id             (screen_object_id),
+        .i_color                 (screen_color),
+        .i_line_valid            (screen_valid),
+        .o_line_ready            (screen_ready),
+        .o_pixel_x               (o_pixel_x),
+        .o_pixel_y               (o_pixel_y),
+        .o_color                 (o_pixel_color),
+        .o_pixel_valid           (o_pixel_valid),
+        .i_pixel_ready           (i_pixel_ready)
     );
 
 endmodule

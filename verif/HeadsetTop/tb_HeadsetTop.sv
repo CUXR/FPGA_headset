@@ -5,14 +5,11 @@ module tb_HeadsetTop;
     logic               rst = 1'b1;
     logic               i_frame_valid = 1'b0;
     logic               o_frame_ready;
-    logic [10:0]        o_x_1;
-    logic [9:0]         o_y_1;
-    logic [10:0]        o_x_2;
-    logic [9:0]         o_y_2;
-    logic [2:0]         o_line_object_id;
-    logic [15:0]        o_line_color;
-    logic               o_line_valid;
-    logic               i_line_ready = 1'b1;
+    logic [10:0]        o_pixel_x;
+    logic [9:0]         o_pixel_y;
+    logic [15:0]        o_pixel_color;
+    logic               o_pixel_valid;
+    logic               i_pixel_ready = 1'b1;
 
     always #2.5 clk = ~clk;  // 200 MHz
 
@@ -58,7 +55,7 @@ module tb_HeadsetTop;
         @(negedge clk);
         i_frame_valid = 1'b0;
 
-        #10000;
+        #1000000;
         $finish;
     end
 endmodule

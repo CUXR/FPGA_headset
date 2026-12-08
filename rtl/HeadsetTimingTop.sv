@@ -20,6 +20,7 @@ module HeadsetTimingTop (
 
     logic [X_W-1:0] pixel_x;
     logic [Y_W-1:0] pixel_y;
+    logic [OBJECT_ID_W-1:0] pixel_object_id;
     logic [15:0]    pixel_color;
     logic           pixel_valid;
     logic [15:0]    next_result_check;
@@ -36,6 +37,7 @@ module HeadsetTimingTop (
         .o_frame_ready    (frame_ready),
         .o_pixel_x        (pixel_x),
         .o_pixel_y        (pixel_y),
+        .o_pixel_object_id(pixel_object_id),
         .o_pixel_color    (pixel_color),
         .o_pixel_valid    (pixel_valid),
         .i_pixel_ready    (1'b1)
@@ -49,6 +51,9 @@ module HeadsetTimingTop (
         end
         for (int bit_index = 0; bit_index < Y_W; bit_index ++) begin
             next_result_check[(X_W + bit_index) % 16] ^= pixel_y[bit_index];
+        end
+        for (int bit_index = 0; bit_index < OBJECT_ID_W; bit_index ++) begin
+            next_result_check[bit_index % 16] ^= pixel_object_id[bit_index];
         end
     end
 

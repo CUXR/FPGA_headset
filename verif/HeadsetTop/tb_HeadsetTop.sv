@@ -7,6 +7,7 @@ module tb_HeadsetTop;
     logic               o_frame_ready;
     logic [10:0]        o_pixel_x;
     logic [9:0]         o_pixel_y;
+    logic [2:0]         o_pixel_object_id;
     logic [15:0]        o_pixel_color;
     logic               o_pixel_valid;
     logic               i_pixel_ready = 1'b1;

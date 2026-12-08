@@ -27,6 +27,7 @@ module LineRasterizer #(
 
     output logic [X_W-1:0]         o_pixel_x,
     output logic [Y_W-1:0]         o_pixel_y,
+    output logic [OBJECT_ID_W-1:0] o_object_id,
     output logic [15:0]            o_color,
     output logic                   o_pixel_valid,
     input  logic                   i_pixel_ready
@@ -35,10 +36,6 @@ module LineRasterizer #(
 
     localparam logic STATE_IDLE = 1'b0;
     localparam logic STATE_DRAW = 1'b1;
-
-    // Pixel writes only need position and color; object metadata is unused.
-    logic [OBJECT_ID_W-1:0] unused_object_id;
-    assign unused_object_id = i_object_id;
 
     logic state;
     logic next_state;
@@ -67,6 +64,7 @@ module LineRasterizer #(
     logic                    step_x;
     logic                    step_y;
     logic [15:0]             color;
+    logic [OBJECT_ID_W-1:0] object_id;
     logic signed [ERR_W-1:0] error;
     logic signed [ERR_W:0]   doubled_error;
     logic                    move_x;
@@ -113,6 +111,7 @@ module LineRasterizer #(
             step_x    <= '0;
             step_y    <= '0;
             color     <= '0;
+            object_id <= '0;
             error     <= '0;
         end else if (o_line_ready && i_line_valid) begin
             current_x <= i_x_1;
@@ -124,6 +123,7 @@ module LineRasterizer #(
             step_x    <= idle_step_x;
             step_y    <= idle_step_y;
             color     <= i_color;
+            object_id <= i_object_id;
             error     <= idle_error;
         end else if (o_pixel_valid && i_pixel_ready) begin
             if (!(current_x == target_x && current_y == target_y)) begin
@@ -137,6 +137,7 @@ module LineRasterizer #(
     assign o_pixel_x     = current_x;
     assign o_pixel_y     = current_y;
     assign o_color       = color;
+    assign o_object_id   = object_id;
 
     // -------------------------------------------------------------------------
     // FSM

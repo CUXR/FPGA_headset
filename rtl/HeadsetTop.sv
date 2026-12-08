@@ -32,6 +32,7 @@ module HeadsetTop #(
     // Rasterized framebuffer writes, held until accepted.
     output logic        [X_W-1:0]              o_pixel_x,
     output logic        [Y_W-1:0]              o_pixel_y,
+    output logic        [OBJECT_ID_W-1:0]      o_pixel_object_id,
     output logic        [15:0]                 o_pixel_color,
     output logic                               o_pixel_valid,
     input  logic                               i_pixel_ready
@@ -406,6 +407,7 @@ module HeadsetTop #(
         .o_line_ready            (screen_ready),
         .o_pixel_x               (o_pixel_x),
         .o_pixel_y               (o_pixel_y),
+        .o_object_id             (o_pixel_object_id),
         .o_color                 (o_pixel_color),
         .o_pixel_valid           (o_pixel_valid),
         .i_pixel_ready           (i_pixel_ready)

@@ -1,5 +1,5 @@
 +incdir+rtl
-rtl/ObjectMatrixBuilder.sv
+rtl/renderer/ObjectMatrixBuilder.sv
 verif/ObjectMatrixBuilder/driver.sv
 verif/ObjectMatrixBuilder/monitor.sv
 verif/ObjectMatrixBuilder/scoreboard.sv

@@ -1,4 +1,4 @@
-rtl/CameraInverse.sv
+rtl/common/CameraInverse.sv
 verif/CameraInverse/driver.sv
 verif/CameraInverse/monitor.sv
 verif/CameraInverse/scoreboard.sv

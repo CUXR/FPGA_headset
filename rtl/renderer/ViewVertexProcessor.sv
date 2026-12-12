@@ -1,5 +1,5 @@
-`include "MatVecEngine.sv"
-`include "CameraInverse.sv"
+`include "common/MatVecEngine.sv"
+`include "common/CameraInverse.sv"
 
 `ifndef VIEW_VERTEX_PROCESSOR_SV
 `define VIEW_VERTEX_PROCESSOR_SV

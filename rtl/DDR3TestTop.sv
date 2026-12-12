@@ -35,7 +35,7 @@ module DDR3TestTop (
         .reset    (1'b0),
         .clk_out1 (clk_100),
         .clk_out2 (clk_200),
-        .locked   (clk_locked),
+        .locked   (clk_locked)
     );
 
     DDR3Controller u_ddr3_controller (

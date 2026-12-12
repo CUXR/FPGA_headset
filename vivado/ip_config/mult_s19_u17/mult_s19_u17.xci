@@ -4,7 +4,7 @@
     "xci_name": "mult_s19_u17",
     "component_reference": "xilinx.com:ip:mult_gen:12.0",
     "ip_revision": "25",
-    "gen_directory": "../../../../headset.gen/sources_1/ip/mult_s19_u17",
+    "gen_directory": ".",
     "parameters": {
       "component_parameters": {
         "InternalUser": [ { "value": "0", "resolve_type": "user", "format": "long", "usage": "all" } ],
@@ -68,7 +68,7 @@
         "IPCONTEXT": [ { "value": "IP_Flow" } ],
         "IPREVISION": [ { "value": "25" } ],
         "MANAGED": [ { "value": "TRUE" } ],
-        "OUTPUTDIR": [ { "value": "../../../../headset.gen/sources_1/ip/mult_s19_u17" } ],
+        "OUTPUTDIR": [ { "value": "." } ],
         "SELECTEDSIMMODEL": [ { "value": "" } ],
         "SHAREDDIR": [ { "value": "." } ],
         "SWVERSION": [ { "value": "2026.1" } ],
@@ -163,5 +163,5 @@
       }
     }
   },
-  "checksum": "d3b6843e"
+  "checksum": "478750bd"
 }

@@ -9,6 +9,7 @@ sim/
 # Vivado project: keep only the .xpr
 vivado/project/*
 !vivado/project/*.xpr
+vivado/example_projects/
 
 # Block designs (one folder per design in vivado/bd/):
 # keep the design, its layout and each IP's settings; Vivado regenerates the rest

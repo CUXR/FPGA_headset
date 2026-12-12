@@ -239,6 +239,12 @@
           <Attr Name="UsedIn" Val="simulation"/>
         </FileInfo>
       </File>
+      <File Path="$PPRDIR/../ip_config/mig_7series_0/mig_b.prj">
+        <FileInfo>
+          <Attr Name="UsedIn" Val="synthesis"/>
+          <Attr Name="ScopedToCell" Val="mig_7series_0"/>
+        </FileInfo>
+      </File>
       <Config>
         <Option Name="DesignMode" Val="RTL"/>
         <Option Name="TopModule" Val="HeadsetTimingTop"/>
@@ -546,12 +552,11 @@
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="div_u20_meta_synth_1" Type="Ft3:Synth" SrcSet="div_u20_meta" Part="xc7a35tftg256-2" ConstrsSet="div_u20_meta" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/div_u20_meta_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/div_u20_meta_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/div_u20_meta_synth_1" ParallelReportGen="true">
+    <Run Id="div_u20_meta_synth_1" Type="Ft3:Synth" SrcSet="div_u20_meta" Part="xc7a35tftg256-2" ConstrsSet="div_u20_meta" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/div_u20_meta_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/div_u20_meta_synth_1" ParallelReportGen="true">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2026"/>
         <Step Id="synth_design"/>
       </Strategy>
-      <GeneratedRun Dir="$PRUNDIR" File="gen_run.xml"/>
       <ReportStrategy Name="Vivado Synthesis Default Reports" Flow="Vivado Synthesis 2026"/>
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
@@ -565,32 +570,29 @@
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="div_s18_meta_synth_1" Type="Ft3:Synth" SrcSet="div_s18_meta" Part="xc7a35tftg256-2" ConstrsSet="div_s18_meta" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/div_s18_meta_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/div_s18_meta_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/div_s18_meta_synth_1" ParallelReportGen="true">
+    <Run Id="div_s18_meta_synth_1" Type="Ft3:Synth" SrcSet="div_s18_meta" Part="xc7a35tftg256-2" ConstrsSet="div_s18_meta" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/div_s18_meta_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/div_s18_meta_synth_1" ParallelReportGen="true">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2026"/>
         <Step Id="synth_design"/>
       </Strategy>
-      <GeneratedRun Dir="$PRUNDIR" File="gen_run.xml"/>
       <ReportStrategy Name="Vivado Synthesis Default Reports" Flow="Vivado Synthesis 2026"/>
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="div_s18_synth_1" Type="Ft3:Synth" SrcSet="div_s18" Part="xc7a35tftg256-2" ConstrsSet="div_s18" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/div_s18_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/div_s18_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/div_s18_synth_1" ParallelReportGen="true">
+    <Run Id="div_s18_synth_1" Type="Ft3:Synth" SrcSet="div_s18" Part="xc7a35tftg256-2" ConstrsSet="div_s18" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/div_s18_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/div_s18_synth_1" ParallelReportGen="true">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2026"/>
         <Step Id="synth_design"/>
       </Strategy>
-      <GeneratedRun Dir="$PRUNDIR" File="gen_run.xml"/>
       <ReportStrategy Name="Vivado Synthesis Default Reports" Flow="Vivado Synthesis 2026"/>
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>
     </Run>
-    <Run Id="mult_s19_u17_synth_1" Type="Ft3:Synth" SrcSet="mult_s19_u17" Part="xc7a35tftg256-2" ConstrsSet="mult_s19_u17" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" Dir="$PRUNDIR/mult_s19_u17_synth_1" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mult_s19_u17_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mult_s19_u17_synth_1" ParallelReportGen="true">
+    <Run Id="mult_s19_u17_synth_1" Type="Ft3:Synth" SrcSet="mult_s19_u17" Part="xc7a35tftg256-2" ConstrsSet="mult_s19_u17" Description="Vivado Synthesis Defaults" AutoIncrementalCheckpoint="false" WriteIncrSynthDcp="false" IncludeInArchive="true" IsChild="false" AutoIncrementalDir="$PSRCDIR/utils_1/imports/mult_s19_u17_synth_1" AutoRQSDir="$PSRCDIR/utils_1/imports/mult_s19_u17_synth_1" ParallelReportGen="true">
       <Strategy Version="1" Minor="2">
         <StratHandle Name="Vivado Synthesis Defaults" Flow="Vivado Synthesis 2026"/>
         <Step Id="synth_design"/>
       </Strategy>
-      <GeneratedRun Dir="$PRUNDIR" File="gen_run.xml"/>
       <ReportStrategy Name="Vivado Synthesis Default Reports" Flow="Vivado Synthesis 2026"/>
       <Report Name="ROUTE_DESIGN.REPORT_METHODOLOGY" Enabled="1"/>
       <RQSFiles/>

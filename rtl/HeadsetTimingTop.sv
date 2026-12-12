@@ -1,7 +1,5 @@
 // Wrapper for synthesis and timing analysis with a 100 MHz board clock.
 
-`include "HeadsetTop.sv"
-
 `timescale 1ns/1ps
 
 module HeadsetTimingTop (

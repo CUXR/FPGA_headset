@@ -1,4 +1,5 @@
-+incdir+rtl
+rtl/common/MatVecEngine.sv
+rtl/common/CameraInverse.sv
 rtl/renderer/ViewVertexProcessor.sv
 verif/ViewVertexProcessor/driver.sv
 verif/ViewVertexProcessor/monitor.sv

@@ -1,3 +1,13 @@
-+incdir+rtl
+rtl/common/MatVecEngine.sv
+rtl/common/CameraInverse.sv
+rtl/memory/SceneMemory.sv
+rtl/renderer/SceneController.sv
+rtl/renderer/ViewVertexProcessor.sv
+rtl/renderer/ObjectMatrixBuilder.sv
+rtl/renderer/EdgeAssembler.sv
+rtl/renderer/LineClipper.sv
+rtl/renderer/PerspectiveDivide.sv
+rtl/renderer/ViewportTransform.sv
+rtl/renderer/LineRasterizer.sv
 rtl/HeadsetTop.sv
 verif/HeadsetTop/tb_HeadsetTop.sv

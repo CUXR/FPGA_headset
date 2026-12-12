@@ -1,12 +1,3 @@
-`include "memory/SceneMemory.sv"
-`include "renderer/SceneController.sv"
-`include "renderer/ViewVertexProcessor.sv"
-`include "renderer/ObjectMatrixBuilder.sv"
-`include "renderer/EdgeAssembler.sv"
-`include "renderer/LineClipper.sv"
-`include "renderer/PerspectiveDivide.sv"
-`include "renderer/ViewportTransform.sv"
-`include "renderer/LineRasterizer.sv"
 
 `ifndef HEADSET_TOP_SV
 `define HEADSET_TOP_SV

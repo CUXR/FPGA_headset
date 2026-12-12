@@ -1,4 +1,3 @@
-`include "common/MatVecEngine.sv"
 
 `ifndef OBJECT_MATRIX_BUILDER_SV
 `define OBJECT_MATRIX_BUILDER_SV

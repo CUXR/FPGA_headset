@@ -62,7 +62,7 @@ module HeadsetTimingTop (
     logic           pixel_valid;
     logic [15:0]    next_result_check;
 
-    HeadsetTop #(
+    RendererTop #(
         .H_RES(H_RES),
         .V_RES(V_RES),
         .DATA_W(DATA_W),

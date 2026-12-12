@@ -9,5 +9,5 @@ rtl/renderer/LineClipper.sv
 rtl/renderer/PerspectiveDivide.sv
 rtl/renderer/ViewportTransform.sv
 rtl/renderer/LineRasterizer.sv
-rtl/HeadsetTop.sv
+rtl/renderer/RendererTop.sv
 verif/HeadsetTop/tb_HeadsetTop.sv

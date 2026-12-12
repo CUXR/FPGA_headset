@@ -27,8 +27,8 @@ module DDR3TestTop (
     logic clk_locked;
 
     logic ui_clk;
-    logic ui_clk_rst;
-    logic init_done;
+    (* MARK_DEBUG = "TRUE" *) logic ui_clk_rst;
+    (* MARK_DEBUG = "TRUE" *) logic init_done;
 
     clk_wiz_100_200 u_clk_wiz (
         .clk_in1  (i_clk_100),
@@ -76,7 +76,7 @@ module DDR3TestTop (
         .ddr3_odt     (ddr3_odt)
     );
 
-    logic [26:0] heartbeat;
+    (* MARK_DEBUG = "TRUE" *) logic [26:0] heartbeat;
 
     always_ff @(posedge ui_clk) begin
         if (ui_clk_rst)

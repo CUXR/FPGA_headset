@@ -1,4 +1,3 @@
-
 `ifndef HEADSET_TOP_SV
 `define HEADSET_TOP_SV
 

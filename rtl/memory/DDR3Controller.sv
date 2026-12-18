@@ -1,3 +1,8 @@
+`ifndef DDR3_CONTROLLER_SV
+`define DDR3_CONTROLLER_SV
+
+`timescale 1ns/1ps
+
 module DDR3Controller (
     input  logic         sys_clk,
     input  logic         sys_rst,
@@ -100,3 +105,5 @@ module DDR3Controller (
     );
 
 endmodule
+
+`endif  // DDR3_CONTROLLER_SV

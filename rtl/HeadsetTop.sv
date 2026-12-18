@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-module HeadsetTimingTop (
+module HeadsetTop (
     input  logic        clk_100, // Off-chip
     input  logic        rst_n,   // Off-chip
     output logic [15:0] result_check,
@@ -13,6 +13,8 @@ module HeadsetTimingTop (
     localparam int V_RES = 720;
     localparam int X_W = $clog2(H_RES);
     localparam int Y_W = $clog2(V_RES);
+    localparam int READ_FIFO_DEPTH = 512;
+    localparam int READ_FIFO_COUNT_W = $clog2(READ_FIFO_DEPTH + 1);
 
     logic clk_200;
     logic rst;
@@ -27,10 +29,10 @@ module HeadsetTimingTop (
     );
 
     RendererTop #(
-        .H_RES(H_RES),
-        .V_RES(V_RES),
-        .DATA_W(DATA_W),
-        .OBJECT_ID_W(OBJECT_ID_W)
+        .H_RES       (H_RES),
+        .V_RES       (V_RES),
+        .DATA_W      (DATA_W),
+        .OBJECT_ID_W (OBJECT_ID_W)
     ) headset_top (
         .clk              (clk_200),
         .rst              (),
@@ -47,6 +49,42 @@ module HeadsetTimingTop (
     // FIFO
 
     // FrameBuffer
+    FrameBuffer #(
+        .H_RES             (H_RES),
+        .V_RES             (V_RES),
+        .X_W               (X_W),
+        .Y_W               (Y_W),
+        .READ_FIFO_DEPTH   (READ_FIFO_DEPTH),
+        .READ_FIFO_COUNT_W (READ_FIFO_COUNT_W)
+    ) frame_buffer (
+        .clk             (),
+        .rst             (),
+
+        .i_pixel_valid   (),
+        .o_pixel_ready   (),
+        .i_pixel_x       (),
+        .i_pixel_y       (),
+        .i_pixel_color   (),
+        .i_pixel_eof     (),
+
+        .o_display_valid (),
+        .i_display_ready (),
+        .o_display_data  (),
+        .i_display_count (),
+
+        .o_ddr_valid     (),
+        .i_ddr_ready     (),
+        .o_ddr_read      (),
+        .o_ddr_addr      (),
+        .o_ddr_data      (),
+        .o_ddr_mask      (),
+
+        .i_ddr_rd_data   (),
+        .i_ddr_rd_valid  (),
+
+        .o_frame_start   (),
+        .o_missed_frame  ()
+    );
 
     // FIFO
 

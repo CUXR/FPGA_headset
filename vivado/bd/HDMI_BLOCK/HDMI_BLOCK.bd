@@ -1,7 +1,7 @@
 {
   "design": {
     "design_info": {
-      "boundary_crc": "0x6622F65FA86DD25D",
+      "boundary_crc": "0x6622F65F869A88BC",
       "device": "xc7a35tftg256-2",
       "name": "HDMI_BLOCK",
       "rev_ctrl_bd_flag": "RevCtrlBdOff",
@@ -35,7 +35,7 @@
             "value_src": "ip_prop"
           },
           "FREQ_HZ": {
-            "value": "25200000",
+            "value": "74000000",
             "value_src": "ip_prop"
           },
           "HAS_TKEEP": {
@@ -202,7 +202,7 @@
             "value_src": "ip_prop"
           },
           "FREQ_HZ": {
-            "value": "25200000",
+            "value": "74000000",
             "value_src": "ip_prop"
           },
           "FREQ_TOLERANCE_HZ": {
@@ -249,25 +249,25 @@
             "value": "BUFG"
           },
           "CLKOUT1_JITTER": {
-            "value": "230.405"
+            "value": "92.160"
           },
           "CLKOUT1_PHASE_ERROR": {
-            "value": "317.963"
+            "value": "107.074"
           },
           "CLKOUT1_REQUESTED_OUT_FREQ": {
-            "value": "25.2"
+            "value": "74.25"
           },
           "CLKOUT2_DRIVES": {
             "value": "BUFG"
           },
           "CLKOUT2_JITTER": {
-            "value": "184.176"
+            "value": "72.861"
           },
           "CLKOUT2_PHASE_ERROR": {
-            "value": "317.963"
+            "value": "107.074"
           },
           "CLKOUT2_REQUESTED_OUT_FREQ": {
-            "value": "126"
+            "value": "371.25"
           },
           "CLKOUT2_USED": {
             "value": "true"
@@ -294,19 +294,19 @@
             "value": "OPTIMIZED"
           },
           "MMCM_CLKFBOUT_MULT_F": {
-            "value": "63"
+            "value": "37"
           },
           "MMCM_CLKOUT0_DIVIDE_F": {
-            "value": "50"
+            "value": "25"
           },
           "MMCM_CLKOUT1_DIVIDE": {
-            "value": "10"
+            "value": "5"
           },
           "MMCM_COMPENSATION": {
             "value": "ZHOLD"
           },
           "MMCM_DIVCLK_DIVIDE": {
-            "value": "5"
+            "value": "2"
           },
           "NUM_OUT_CLKS": {
             "value": "2"
@@ -328,7 +328,7 @@
             "value": "false"
           },
           "VIDEO_MODE": {
-            "value": "480p"
+            "value": "720p"
           },
           "enable_detection": {
             "value": "false"

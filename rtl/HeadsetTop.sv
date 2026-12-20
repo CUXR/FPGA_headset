@@ -36,6 +36,7 @@ module HeadsetTop (
     localparam int READ_FIFO_DEPTH = 512;
     localparam int READ_FIFO_COUNT_W = $clog2(READ_FIFO_DEPTH + 1);
 
+    logic clk_100_internal;
     logic clk_200;
     logic rst;
     logic clk_200_locked;
@@ -44,7 +45,8 @@ module HeadsetTop (
 
     // clk_200 generator
     clk_wiz_100_200 clock_wizard (
-        .clk_out1 (clk_200),
+        .clk_out1 (clk_100_internal),
+        .clk_out2 (clk_200),
         .reset    (rst),
         .locked   (clk_200_locked),
         .clk_in1  (clk_100)
@@ -136,7 +138,7 @@ module HeadsetTop (
     );
 
     ResetSync ddr_reset_sync (
-        .clk   (clk_100),
+        .clk   (clk_100_internal),
         .i_rst (rst || !clk_200_locked),
         .o_rst (ddr_rst)
     );
@@ -255,7 +257,7 @@ module HeadsetTop (
 
     // DDR3 Controller
     DDR3Controller ddr3 (
-        .sys_clk      (clk_100),
+        .sys_clk      (clk_100_internal),
         .sys_rst      (ddr_rst),
         .ref_clk      (clk_200),
 
@@ -368,7 +370,7 @@ module HeadsetTop (
 
     // HDMI
     HDMI_BLOCK hdmi_block (
-        .clk_100         (clk_100),
+        .clk_100         (clk_100_internal),
         .TMDS_Clk_p      (TMDS_Clk_p),
         .TMDS_Clk_n      (TMDS_Clk_n),
         .TMDS_Data_p     (TMDS_Data_p),

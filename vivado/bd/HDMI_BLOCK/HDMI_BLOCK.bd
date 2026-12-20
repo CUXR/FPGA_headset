@@ -31,7 +31,7 @@
         "vlnv": "xilinx.com:interface:axis_rtl:1.0",
         "parameters": {
           "CLK_DOMAIN": {
-            "value": "/clk_wiz_0_clk_out1",
+            "value": "HDMI_BLOCK_clk_in1_0",
             "value_src": "ip_prop"
           },
           "FREQ_HZ": {
@@ -198,7 +198,7 @@
             "value": "pix_aresetn"
           },
           "CLK_DOMAIN": {
-            "value": "/clk_wiz_0_clk_out1",
+            "value": "HDMI_BLOCK_clk_in1_0",
             "value_src": "ip_prop"
           },
           "FREQ_HZ": {
@@ -313,6 +313,12 @@
           },
           "PRIMITIVE": {
             "value": "PLL"
+          },
+          "PRIM_IN_FREQ": {
+            "value": "100.000"
+          },
+          "PRIM_SOURCE": {
+            "value": "No_buffer"
           }
         }
       },

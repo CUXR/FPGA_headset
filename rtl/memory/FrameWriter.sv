@@ -31,7 +31,6 @@ module FrameWriter #(
     // Frame control
     input logic [ADDR_W-1:0] i_frame_base,
     input  logic             i_swap,
-    output logic             o_frame_start,
     output logic             o_frame_complete
 );
     // Parameters
@@ -112,7 +111,6 @@ module FrameWriter #(
         o_write_addr     = '0;
         o_write_data     = '0;
         o_write_mask     = '0;
-        o_frame_start    = 1'b0;
         o_frame_complete = 1'b0;
 
         case (write_state)
@@ -123,7 +121,6 @@ module FrameWriter #(
                 o_write_mask  = 16'b0;
 
                 if (clear_done) begin
-                    o_frame_start    = 1'b1;
                     write_state_next = STATE_STREAM;
                 end
             end

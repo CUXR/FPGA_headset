@@ -86,6 +86,7 @@ module FrameBuffer #(
 
     logic front_valid;
     logic swap_pending;
+    logic frame_started;
 
     assign read_frame = !write_frame;
     assign write_base = write_frame ? FRAME_1_BASE : FRAME_0_BASE;
@@ -94,14 +95,17 @@ module FrameBuffer #(
     assign read_enable = front_valid && !swap_pending;
     assign frame_swap = !rst && frame_complete 
                      && (!front_valid || swap_pending) && reads_idle;
+    assign o_frame_start = !rst && (!frame_started || frame_swap);
 
     always_ff @(posedge clk) begin
         if (rst) begin
             write_frame    <= 1'b0;
             front_valid    <= 1'b0;
             swap_pending   <= 1'b0;
+            frame_started  <= 1'b0;
             o_missed_frame <= 1'b0;
         end else begin
+            frame_started <= 1'b1;
             if (read_frame_end) begin
                 if (frame_complete) begin
                     swap_pending <= 1'b1;
@@ -141,7 +145,6 @@ module FrameBuffer #(
 
         .i_frame_base     (write_base),
         .i_swap           (frame_swap),
-        .o_frame_start    (o_frame_start),
         .o_frame_complete (frame_complete)
     );
 

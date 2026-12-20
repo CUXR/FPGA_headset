@@ -50,13 +50,15 @@ module HeadsetTop (
         .clk_in1  (clk_100)
     );
 
-    logic                   renderer_eof;  // TODO: Make logic in Renderer
+    logic                   renderer_eof;
     logic [X_W-1:0]         renderer_pixel_x;
     logic [Y_W-1:0]         renderer_pixel_y;
     logic [OBJECT_ID_W-1:0] renderer_pixel_object_id;
     logic [15:0]            renderer_pixel_color;
     logic                   renderer_pixel_valid;
     logic                   renderer_pixel_ready;
+    logic                   renderer_frame_valid;
+    logic                   renderer_frame_ready;
 
     logic renderer_rst;
 
@@ -72,12 +74,6 @@ module HeadsetTop (
 
     logic renderer_fifo_rst;
 
-    ResetSync renderer_reset_sync (
-        .clk   (clk_200),
-        .i_rst (rst || !clk_200_locked || renderer_fifo_rst || renderer_fifo_wr_rst_busy),
-        .o_rst (renderer_rst)
-    );
-
     RendererTop #(
         .H_RES       (H_RES),
         .V_RES       (V_RES),
@@ -86,13 +82,14 @@ module HeadsetTop (
     ) headset_top (
         .clk               (clk_200),
         .rst               (renderer_rst),
-        .i_frame_valid     (),
-        .o_frame_ready     (),
+        .i_frame_valid     (renderer_frame_valid),
+        .o_frame_ready     (renderer_frame_ready),
         .o_pixel_x         (renderer_pixel_x),
         .o_pixel_y         (renderer_pixel_y),
         .o_pixel_object_id (renderer_pixel_object_id),
         .o_pixel_color     (renderer_pixel_color),
         .o_pixel_valid     (renderer_pixel_valid),
+        .o_pixel_eof       (renderer_eof),
         .i_pixel_ready     (renderer_pixel_ready)
     );
 
@@ -115,6 +112,7 @@ module HeadsetTop (
     logic         ddr_rst;
     logic         ddr_init_done;
     logic         fb_rst;
+    logic         frame_pipeline_reset;
 
     ResetSync #(.STAGES(8)) renderer_fifo_reset_sync (
         .clk   (ui_clk),
@@ -152,11 +150,21 @@ module HeadsetTop (
     logic        display_fifo_rd_rst_busy;
     logic        display_fifo_rst;
 
+    // chat helped with this bs
+    assign frame_pipeline_reset = rst || !clk_200_locked || ui_clk_rst
+                                || !ddr_init_done || renderer_fifo_rst || display_fifo_rst
+                                || renderer_fifo_wr_rst_busy || renderer_fifo_rd_rst_busy
+                                || display_fifo_wr_rst_busy;
+
+    ResetSync renderer_reset_sync (
+        .clk   (clk_200),
+        .i_rst (frame_pipeline_reset),
+        .o_rst (renderer_rst)
+    );
+
     ResetSync framebuffer_reset_sync (
         .clk   (ui_clk),
-        .i_rst (rst || ui_clk_rst || !ddr_init_done
-                || renderer_fifo_rst || display_fifo_rst
-                || renderer_fifo_rd_rst_busy || display_fifo_wr_rst_busy),
+        .i_rst (frame_pipeline_reset),
         .o_rst (fb_rst)
     );
 
@@ -182,6 +190,17 @@ module HeadsetTop (
     logic                         fb_display_valid;
     logic                         fb_display_ready;
     logic [READ_FIFO_COUNT_W-1:0] fb_display_count;
+    logic                         fb_frame_start;
+
+    CDCHandshake frame_start_cdc (
+        .src_clk     (ui_clk),
+        .src_rst     (fb_rst),
+        .i_src_valid (fb_frame_start),
+        .dst_clk     (clk_200),
+        .dst_rst     (renderer_rst),
+        .o_dst_valid (renderer_frame_valid),
+        .i_dst_ready (renderer_frame_ready)
+    );
 
     assign {
         fb_pixel_eof,
@@ -230,7 +249,7 @@ module HeadsetTop (
         .i_ddr_rd_data   (ddr_rd_data),
         .i_ddr_rd_valid  (ddr_rd_valid),
 
-        .o_frame_start   (),
+        .o_frame_start   (fb_frame_start),
         .o_missed_frame  ()
     );
 

@@ -30,6 +30,7 @@ module LineRasterizer #(
     output logic [OBJECT_ID_W-1:0] o_object_id,
     output logic [15:0]            o_color,
     output logic                   o_pixel_valid,
+    output logic                   o_line_done,
     input  logic                   i_pixel_ready
 );
     localparam int ERR_W = ((X_W > Y_W) ? X_W : Y_W) + 2;
@@ -153,6 +154,8 @@ module LineRasterizer #(
     assign o_pixel_y     = current_y;
     assign o_color       = color;
     assign o_object_id   = object_id;
+    assign o_line_done   = !rst && o_pixel_valid && i_pixel_ready
+                         && current_x == target_x && current_y == target_y;
 
     // -------------------------------------------------------------------------
     // FSM

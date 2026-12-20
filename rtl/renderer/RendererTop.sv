@@ -25,6 +25,7 @@ module RendererTop #(
     output logic        [OBJECT_ID_W-1:0]      o_pixel_object_id,
     output logic        [15:0]                 o_pixel_color,
     output logic                               o_pixel_valid,
+    output logic                               o_pixel_eof,
     input  logic                               i_pixel_ready
 );
 
@@ -130,6 +131,21 @@ module RendererTop #(
     logic                     screen_valid;
     logic                     screen_ready;
 
+    localparam int LINE_COUNT_W = OBJECT_ID_W + 6;
+    logic                     scene_frame_ready;
+    logic                     scene_frame_valid;
+    logic                     scene_frame_submitted;
+    logic                     frame_accept;
+    logic                     frame_active;
+    logic                     frame_submitted;
+    logic                     line_accept;
+    logic                     line_discarded;
+    logic                     line_done;
+    logic                     raster_pixel_valid;
+    logic                     raster_pixel_ready;
+    logic                     eof_pending;
+    logic [LINE_COUNT_W-1:0]  outstanding_lines;
+
     // -------------------------------------------------------------------------
     // Scene controller
     // -------------------------------------------------------------------------
@@ -141,8 +157,9 @@ module RendererTop #(
     ) scene_controller (
         .clk                      (clk),
         .rst                      (rst),
-        .i_frame_valid            (i_frame_valid),
-        .o_frame_ready            (o_frame_ready),
+        .i_frame_valid            (scene_frame_valid),
+        .o_frame_ready            (scene_frame_ready),
+        .o_frame_submitted        (scene_frame_submitted),
         .i_camera_translation     (default_camera_translation),
         .i_camera_sin             (default_camera_sin),
         .i_camera_cos             (default_camera_cos),
@@ -315,6 +332,7 @@ module RendererTop #(
         .o_object_id             (clipped_object_id),
         .o_color                 (clipped_color),
         .o_line_valid            (clipped_valid),
+        .o_line_discarded        (line_discarded),
         .i_line_ready            (clipped_ready)
     );
 
@@ -398,9 +416,48 @@ module RendererTop #(
         .o_pixel_y               (o_pixel_y),
         .o_object_id             (o_pixel_object_id),
         .o_color                 (o_pixel_color),
-        .o_pixel_valid           (o_pixel_valid),
-        .i_pixel_ready           (i_pixel_ready)
+        .o_pixel_valid           (raster_pixel_valid),
+        .o_line_done             (line_done),
+        .i_pixel_ready           (raster_pixel_ready)
     );
+
+    // for eof
+    assign o_frame_ready      = !rst && !frame_active && scene_frame_ready;
+    assign scene_frame_valid  = !rst && !frame_active && i_frame_valid;
+    assign frame_accept       = i_frame_valid && o_frame_ready;
+    assign line_accept        = assembled_valid && assembled_ready;
+    assign raster_pixel_ready = !rst && !eof_pending && i_pixel_ready;
+    assign o_pixel_valid      = !rst && (eof_pending || raster_pixel_valid);
+    assign o_pixel_eof        = !rst && eof_pending;
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            frame_active      <= 1'b0;
+            frame_submitted   <= 1'b0;
+            eof_pending       <= 1'b0;
+            outstanding_lines <= '0;
+        end else if (frame_accept) begin
+            frame_active      <= 1'b1;
+            frame_submitted   <= 1'b0;
+            eof_pending       <= 1'b0;
+            outstanding_lines <= '0;
+        end else if (frame_active) begin
+            outstanding_lines <= outstanding_lines + LINE_COUNT_W'(line_accept)
+                               - LINE_COUNT_W'(line_discarded) - LINE_COUNT_W'(line_done);
+
+            if (scene_frame_submitted)
+                frame_submitted <= 1'b1;
+
+            if (frame_submitted && outstanding_lines == 0)
+                eof_pending <= 1'b1;
+
+            if (eof_pending && i_pixel_ready) begin
+                frame_active    <= 1'b0;
+                frame_submitted <= 1'b0;
+                eof_pending     <= 1'b0;
+            end
+        end
+    end
 
 endmodule
 

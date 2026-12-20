@@ -24,6 +24,7 @@ module LineClipper #(
     output logic [OBJECT_ID_W-1:0]   o_object_id,
     output logic [15:0]              o_color,
     output logic                     o_line_valid,
+    output logic                     o_line_discarded,
     input  logic                     i_line_ready
 );
 
@@ -629,6 +630,7 @@ module LineClipper #(
 
     assign stage6_ready = !stage6_valid || stage7_ready;
     assign discard = stage5b_reject || (stage5b_max_entry_t > stage5b_min_exit_t);
+    assign o_line_discarded = !rst && stage5b_valid && stage6_ready && discard;
 
     always_ff @(posedge clk) begin
         if (rst) begin

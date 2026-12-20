@@ -13,6 +13,7 @@ module SceneController #(
 
     input  logic                     i_frame_valid,
     output logic                     o_frame_ready,
+    output logic                     o_frame_submitted,
     input  logic signed [DATA_W-1:0] i_camera_translation [0:2],
     input  logic signed [DATA_W-1:0] i_camera_sin [0:2],
     input  logic signed [DATA_W-1:0] i_camera_cos [0:2],
@@ -433,6 +434,8 @@ module SceneController #(
         (c_state == C_RUN_FRAME) &&
         i_ea_object_done &&
         (completed_objects == OBJECT_COUNT - 1);
+
+    assign o_frame_submitted = !rst && last_object_done;
 
 endmodule
 

@@ -19,7 +19,17 @@ module ResetSync #(
             sync_regs <= {sync_regs[STAGES-2:0], 1'b0};
     end
 
-    assign o_rst = sync_regs[STAGES-1];
+    // Reset distribution. This is a fix to a high fanout reset signal timing issue.
+    logic dist_reg = 1'b1;
+
+    always_ff @(posedge clk or posedge i_rst) begin
+        if (i_rst)
+            dist_reg <= 1'b1;
+        else
+            dist_reg <= sync_regs[STAGES-1];
+    end
+
+    assign o_rst = dist_reg;
 endmodule
 
 `endif  // RESET_SYNC_SV

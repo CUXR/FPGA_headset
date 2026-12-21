@@ -6,7 +6,7 @@
       "name": "HDMI_BLOCK",
       "rev_ctrl_bd_flag": "RevCtrlBdOff",
       "synth_flow_mode": "Hierarchical",
-      "tool_version": "2026.1",
+      "tool_version": "2026.2",
       "validated": "true"
     },
     "design_tree": {
@@ -31,7 +31,7 @@
         "vlnv": "xilinx.com:interface:axis_rtl:1.0",
         "parameters": {
           "CLK_DOMAIN": {
-            "value": "HDMI_BLOCK_clk_in1_0",
+            "value": "HDMI_BLOCK_clk_100",
             "value_src": "ip_prop"
           },
           "FREQ_HZ": {
@@ -112,7 +112,7 @@
         "direction": "I",
         "parameters": {
           "CLK_DOMAIN": {
-            "value": "HDMI_BLOCK_clk_in1_0",
+            "value": "HDMI_BLOCK_clk_100",
             "value_src": "default"
           },
           "FREQ_HZ": {
@@ -198,7 +198,7 @@
             "value": "pix_aresetn"
           },
           "CLK_DOMAIN": {
-            "value": "HDMI_BLOCK_clk_in1_0",
+            "value": "HDMI_BLOCK_clk_100",
             "value_src": "ip_prop"
           },
           "FREQ_HZ": {
@@ -239,7 +239,7 @@
     "components": {
       "clk_wiz_0": {
         "vlnv": "xilinx.com:ip:clk_wiz:6.0",
-        "ip_revision": "19",
+        "ip_revision": "20",
         "xci_name": "HDMI_BLOCK_clk_wiz_0_0",
         "xci_path": "ip\\HDMI_BLOCK_clk_wiz_0_0\\HDMI_BLOCK_clk_wiz_0_0.xci",
         "inst_hier_path": "clk_wiz_0",
@@ -324,7 +324,7 @@
       },
       "v_tc_0": {
         "vlnv": "xilinx.com:ip:v_tc:6.2",
-        "ip_revision": "12",
+        "ip_revision": "13",
         "xci_name": "HDMI_BLOCK_v_tc_0_0",
         "xci_path": "ip\\HDMI_BLOCK_v_tc_0_0\\HDMI_BLOCK_v_tc_0_0.xci",
         "inst_hier_path": "v_tc_0",
@@ -343,7 +343,7 @@
       },
       "v_axi4s_vid_out_0": {
         "vlnv": "xilinx.com:ip:v_axi4s_vid_out:4.0",
-        "ip_revision": "21",
+        "ip_revision": "22",
         "xci_name": "HDMI_BLOCK_v_axi4s_vid_out_0_0",
         "xci_path": "ip\\HDMI_BLOCK_v_axi4s_vid_out_0_0\\HDMI_BLOCK_v_axi4s_vid_out_0_0.xci",
         "inst_hier_path": "v_axi4s_vid_out_0",
@@ -383,7 +383,7 @@
       },
       "proc_sys_reset_0": {
         "vlnv": "xilinx.com:ip:proc_sys_reset:5.0",
-        "ip_revision": "17",
+        "ip_revision": "18",
         "xci_name": "HDMI_BLOCK_proc_sys_reset_0_0",
         "xci_path": "ip\\HDMI_BLOCK_proc_sys_reset_0_0\\HDMI_BLOCK_proc_sys_reset_0_0.xci",
         "inst_hier_path": "proc_sys_reset_0",
@@ -439,7 +439,7 @@
       },
       "proc_sys_reset_1": {
         "vlnv": "xilinx.com:ip:proc_sys_reset:5.0",
-        "ip_revision": "17",
+        "ip_revision": "18",
         "xci_name": "HDMI_BLOCK_proc_sys_reset_1_0",
         "xci_path": "ip\\HDMI_BLOCK_proc_sys_reset_1_0\\HDMI_BLOCK_proc_sys_reset_1_0.xci",
         "inst_hier_path": "proc_sys_reset_1",
@@ -476,11 +476,11 @@
       "clk_wiz_0_clk_out1": {
         "ports": [
           "clk_wiz_0/clk_out1",
-          "v_tc_0/clk",
-          "v_axi4s_vid_out_0/aclk",
           "rgb2dvi_0/PixelClk",
+          "pix_clk",
           "proc_sys_reset_0/slowest_sync_clk",
-          "pix_clk"
+          "v_axi4s_vid_out_0/aclk",
+          "v_tc_0/clk"
         ]
       },
       "clk_wiz_0_clk_out2": {
@@ -531,25 +531,25 @@
       "ilconstant_5_dout": {
         "ports": [
           "ilconstant_5/dout",
-          "v_axi4s_vid_out_0/aclken",
-          "v_axi4s_vid_out_0/vid_io_out_ce",
           "proc_sys_reset_1/ext_reset_in",
-          "proc_sys_reset_1/aux_reset_in"
+          "proc_sys_reset_1/aux_reset_in",
+          "v_axi4s_vid_out_0/aclken",
+          "v_axi4s_vid_out_0/vid_io_out_ce"
         ]
       },
       "ilconstant_6_dout": {
         "ports": [
           "ilconstant_6/dout",
-          "v_axi4s_vid_out_0/fid",
-          "proc_sys_reset_1/mb_debug_sys_rst"
+          "proc_sys_reset_1/mb_debug_sys_rst",
+          "v_axi4s_vid_out_0/fid"
         ]
       },
       "proc_sys_reset_0_peripheral_aresetn": {
         "ports": [
           "proc_sys_reset_0/peripheral_aresetn",
-          "v_tc_0/resetn",
+          "pix_aresetn",
           "v_axi4s_vid_out_0/aresetn",
-          "pix_aresetn"
+          "v_tc_0/resetn"
         ]
       },
       "proc_sys_reset_1_peripheral_reset": {

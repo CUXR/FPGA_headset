@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-module tb_HeadsetTop;
+module tb_RendererTop;
     logic               clk = 1'b0;
     logic               rst = 1'b1;
     logic               i_frame_valid = 1'b0;
@@ -11,10 +11,11 @@ module tb_HeadsetTop;
     logic [15:0]        o_pixel_color;
     logic               o_pixel_valid;
     logic               i_pixel_ready = 1'b1;
+    logic               o_pixel_eof;
 
     always #2.5 clk = ~clk;  // 200 MHz
 
-    HeadsetTop dut (.*);
+    RendererTop dut (.*);
 
     // Packed aliases make the controller's unpacked input ports visible in VCD.
     // [2] = X, [1] = Y, [0] = Z.
@@ -37,10 +38,10 @@ module tb_HeadsetTop;
 
     initial begin
         if (!$value$plusargs("WAVES=%s", waves_file)) begin
-            waves_file = "HeadsetTop.vcd";
+            waves_file = "RendererTop.vcd";
         end
         $dumpfile(waves_file);
-        $dumpvars(0, tb_HeadsetTop);
+        $dumpvars(0, tb_RendererTop);
         // Icarus requires explicit dumps for unpacked-array elements.
         $dumpvars(0, dut.default_camera_translation[0], dut.default_camera_translation[1], dut.default_camera_translation[2]);
         $dumpvars(0, dut.default_camera_sin[0], dut.default_camera_sin[1], dut.default_camera_sin[2]);

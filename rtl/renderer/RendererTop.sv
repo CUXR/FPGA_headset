@@ -25,8 +25,8 @@ module RendererTop #(
     output logic        [OBJECT_ID_W-1:0]      o_pixel_object_id,
     output logic        [15:0]                 o_pixel_color,
     output logic                               o_pixel_valid,
-    output logic                               o_pixel_eof,
-    input  logic                               i_pixel_ready
+    input  logic                               i_pixel_ready,
+    output logic                               o_pixel_eof
 );
 
     logic signed [DATA_W-1:0] default_camera_translation [0:2];

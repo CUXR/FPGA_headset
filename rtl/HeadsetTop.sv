@@ -25,7 +25,10 @@ module HeadsetTop (
     output logic        TMDS_Clk_p,
     output logic        TMDS_Clk_n,
     output logic [2:0]  TMDS_Data_p,
-    output logic [2:0]  TMDS_Data_n
+    output logic [2:0]  TMDS_Data_n,
+
+    // Validation
+    output logic [7:0]  led
 );
     localparam int DATA_W = 18;
     localparam int OBJECT_ID_W = 3;
@@ -194,6 +197,8 @@ module HeadsetTop (
     logic [READ_FIFO_COUNT_W-1:0] fb_display_count;
     logic                         fb_frame_start;
 
+    logic                         missed_frame;
+
     CDCHandshake frame_start_cdc (
         .src_clk     (ui_clk),
         .src_rst     (fb_rst),
@@ -252,7 +257,7 @@ module HeadsetTop (
         .i_ddr_rd_valid  (ddr_rd_valid),
 
         .o_frame_start   (fb_frame_start),
-        .o_missed_frame  ()
+        .o_missed_frame  (missed_frame)
     );
 
     // DDR3 Controller
@@ -301,6 +306,15 @@ module HeadsetTop (
         .o_rst (display_fifo_rst)
     );
 
+    logic [127:0] display_fifo_din;
+
+    // FIFO Generator outputs the most significant pixel first.
+    always_comb begin
+        for (int i = 0; i < 8; i++) begin
+            display_fifo_din[127 - i*16 -: 16] = fb_display_data[i*16 +: 16];
+        end
+    end
+
     assign fb_display_ready =
         !fb_rst && !display_fifo_full && !display_fifo_wr_rst_busy;
 
@@ -311,7 +325,7 @@ module HeadsetTop (
         .rst           (display_fifo_rst),
         .wr_clk        (ui_clk),
         .rd_clk        (pix_clk),
-        .din           (fb_display_data),
+        .din           (display_fifo_din),
         .wr_en         (display_fifo_wr_en),
         .rd_en         (display_fifo_rd_en),
         .dout          (display_fifo_dout),
@@ -344,10 +358,16 @@ module HeadsetTop (
     assign display_fifo_rd_en = hdmi_pixel_valid && hdmi_pixel_ready;
 
     assign hdmi_pixel_data = {
+        // Red
         display_fifo_dout[15:11], display_fifo_dout[15:13],
-        display_fifo_dout[10:5],  display_fifo_dout[10:9],
-        display_fifo_dout[4:0],   display_fifo_dout[4:2]
+
+        // Blue
+        display_fifo_dout[4:0],   display_fifo_dout[4:2],
+
+        // Green
+        display_fifo_dout[10:5],  display_fifo_dout[10:9]
     };
+
     assign hdmi_pixel_last = (display_x == H_RES - 1);
     assign hdmi_pixel_user = (display_x == 0 && display_y == 0);
 
@@ -384,4 +404,57 @@ module HeadsetTop (
         .video_in_tuser  (hdmi_pixel_user)
     );
 
+    // Validation
+    assign led[0] = clk_200_locked;
+
+    assign led[1] = ddr_init_done;
+
+    always_ff @(posedge clk_200) begin
+        if (renderer_rst)
+            led[2] <= 1'b0;
+        else if (renderer_frame_valid && renderer_frame_ready)
+            led[2] <= 1'b1;
+    end
+
+    logic [5:0] renderer_frame_count;
+
+    always_ff @(posedge clk_200) begin
+        if (renderer_rst)
+            renderer_frame_count <= '0;
+        else if (renderer_fifo_wr_en && renderer_eof)
+            renderer_frame_count <= renderer_frame_count + 1'b1;
+    end
+
+    assign led[3] = renderer_frame_count[5];
+
+    always_ff @(posedge ui_clk) begin
+        if (fb_rst)
+            led[4] <= 1'b0;
+        else if (ddr_rd_valid)
+            led[4] <= 1'b1;
+    end
+
+    logic [5:0] framebuffer_frame_count;
+
+    always_ff @(posedge ui_clk) begin
+        if (fb_rst)
+            framebuffer_frame_count <= '0;
+        else if (fb_frame_start)
+            framebuffer_frame_count <= framebuffer_frame_count + 1'b1;
+    end
+
+    assign led[5] = framebuffer_frame_count[5];
+
+    logic [5:0] hdmi_frame_count;
+
+    always_ff @(posedge pix_clk) begin
+        if (display_rst)
+            hdmi_frame_count <= '0;
+        else if (display_fifo_rd_en && hdmi_pixel_user)
+            hdmi_frame_count <= hdmi_frame_count + 1'b1;
+    end
+
+    assign led[6] = hdmi_frame_count[5];
+
+    assign led[7] = missed_frame;
 endmodule

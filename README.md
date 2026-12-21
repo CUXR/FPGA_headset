@@ -24,19 +24,32 @@ quantization, filling, depth buffering, lighting, or anti-aliasing.
 From `python/`, run `pytest -q` to verify every stage, or
 `python render_cornell.py` to produce `python/output/cornell_wireframe.png`.
 
-## 2. Module handshake rules
+## 2. Hardware renderer
 
-### 2.1 Ready/valid transfers
+### 2.1 MatVecEngine
 
-We just use ready valid for the whole thing. Nothin crazy here.
+The Matrix Vector Engine is responsible for computing matrix multiplications. More specifically, it can produce a 4x1 Matrix x Vector in one cycle, or a 4x4 Matrix x Matrix in 4 cycles. This module is used in two places in the design to parallelize the rendering  pipeline. It is used in the Object Matrix Builder and the View Vertex Processor.
 
-## 3. Hardware renderer
+On it's own, this module takes in a 'static matrix' which is stored as a 4x4 array. The static matrix functions as the left operand. This module also takes in a vector, where vectors are consumed once a cycle and can be used as a stand-alone vector, or the individual columns of the right matrix. The input 'i_matrix_mode' is used to swap between Matrix x Vector mode and Matrix x Matrix mode (0 for vector mode, 1 for matrix mode). The static matrix and the vertex have their own ready/valid interface, so they don't have to be accepted on the same cycle. The input vector is only ready if a static matrix is being sent on the same cycle, or a static matrix is already loaded.
 
-### 3.1 MatVecEngine
+When in vector mode, vectors can be streamed through the engine pipeline with a 3-cycle latency and a throughput of one vector per cycle. In matrix mode, the engine accepts the four columns of the right matrix in order (with any number of idle cycles between them). With consecutive inputs and no stalls, it produces one matrix every four cycles with a latency of six cycles from the first column accepted to the output handshake.
 
-UPDATE README
+The engine consists of a three-stage pipeline. Each pipeline stage supports backpressure.
 
-### 3.2 Camera inverse
+- Stage 1: Store the input vector and load a new matrix if provided
+- Stage 2: Multiply each matrix element by its corresponding vector component (16 parallel multiplications)
+- Stage 3: Sum the four products in each row to produce one output component per row
+
+Run these commands to test it:
+```sh
+source env/login.sh
+lint MatVecEngine
+sim MatVecEngine --list
+sim MatVecEngine vector_multiply
+regress MatVecEngine
+```
+
+### 2.2 Camera inverse
 
 Yea so chat lowkey gave a genius idea to make the inverse module fast. The 
 camera matrix that comes in only contains rotational and translational data.
@@ -49,7 +62,7 @@ A^{-1}=\begin{bmatrix}R & t \\ 0 & 1\end{bmatrix}^{-1}=\begin{bmatrix}R^{T} & -R
 Where R is a 3x3 sub-matrix (storing the rotational data) and t is a 3x1 
 vector (storing the translational data).
 
-ts is genuenly so easy to do in hardware (compared to an actual inverse). The 
+This is genuenly so easy to do in hardware (compared to an actual inverse). The 
 only element that requires computation is the $-R^\mathsf{T}t$ element. The 
 module is pipeline in the following method:
 
@@ -60,8 +73,6 @@ module is pipeline in the following method:
 - Stage 3: Negate the accumulated sums (because there is a negative sign)
 - Stage 4: Send the output
 
-
-
 Run these commands to test it:
 ```sh
 source env/login.sh
@@ -70,3 +81,16 @@ sim CameraInverse --list
 sim CameraInverse rotations
 regress CameraInverse
 ```
+
+
+
+## 3. FrameBuffer
+
+
+## 4. HDMI Block
+
+
+## 5. FIFOs
+
+
+## 6. Some Little Bonus Extra Things

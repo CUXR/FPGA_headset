@@ -675,44 +675,28 @@ module LineClipper #(
     logic                          stage7_valid;
     logic                          stage7_ready;
 
-    // The multiplier IP has two pipeline registers. Its clock enable also
-    // advances both valid and metadata registers, so stalls keep them aligned.
-    logic signed [DATA_W-1:0] stage7_pipe_vertex_A [0:2];
-    logic [OBJECT_ID_W-1:0]   stage7_pipe_object_id;
-    logic [15:0]              stage7_pipe_color;
-    logic                     stage7_pipe_valid;
+    // The multiplier IP has one pipeline registers.
 
     assign stage7_ready = !rst && (!stage7_valid || stage8_ready);
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            stage7_pipe_valid     <= 1'b0;
-            stage7_pipe_object_id <= '0;
-            stage7_pipe_color     <= '0;
-            stage7_valid          <= 1'b0;
-            stage7_object_id      <= '0;
-            stage7_color          <= '0;
+            stage7_valid     <= 1'b0;
+            stage7_object_id <= '0;
+            stage7_color     <= '0;
+
             for (int i = 0; i < 3; i++) begin
-                stage7_pipe_vertex_A[i] <= '0;
-                stage7_vertex_A[i]      <= '0;
+                stage7_vertex_A[i] <= '0;
             end
         end else if (stage7_ready) begin
-            stage7_pipe_valid <= stage6_valid;
-            stage7_valid      <= stage7_pipe_valid;
+            stage7_valid <= stage6_valid;
 
             if (stage6_valid) begin
-                stage7_pipe_object_id <= stage6_object_id;
-                stage7_pipe_color     <= stage6_color;
-                for (int i = 0; i < 3; i++) begin
-                    stage7_pipe_vertex_A[i] <= stage6_vertex_A[i];
-                end
-            end
+                stage7_object_id <= stage6_object_id;
+                stage7_color     <= stage6_color;
 
-            if (stage7_pipe_valid) begin
-                stage7_object_id <= stage7_pipe_object_id;
-                stage7_color     <= stage7_pipe_color;
                 for (int i = 0; i < 3; i++) begin
-                    stage7_vertex_A[i] <= stage7_pipe_vertex_A[i];
+                    stage7_vertex_A[i] <= stage6_vertex_A[i];
                 end
             end
         end

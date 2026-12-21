@@ -47,6 +47,7 @@ module ViewVertexProcessor #(
     logic        [1:0]        left_matrix_select;
     logic                     engine_operation;
     logic signed [DATA_W-1:0] right_matrix_stored [0:3][0:3];
+    logic signed [DATA_W-1:0] right_matrix [0:3][0:3];
     logic                     right_matrix_select;
     logic                     reset_vec_counter;
     logic                     advance_vec_counter;
@@ -251,7 +252,6 @@ module ViewVertexProcessor #(
     end
 
     // Right vector muxes
-    logic signed [DATA_W-1:0] right_matrix [0:3][0:3];
     logic signed [DATA_W-1:0] engine_vec [0:3];
 
     always_comb begin
@@ -343,7 +343,6 @@ module ViewVertexProcessor #(
     assign o_vertex_ready = allow_vertices && engine_vec_in_ready;
 
     assign store_camera = camera_accept;
-    assign reset_vec_counter = (state != next_state);
     // Counter stays at zero while in IDLE state (when doing vector stuff)
     assign advance_vec_counter = engine_operation &&
                                  engine_vec_in_valid && engine_vec_in_ready &&
@@ -401,6 +400,8 @@ module ViewVertexProcessor #(
 
     always_comb begin
         next_state = state;
+        // Hold the column counter at zero outside matrix multiplies.
+        reset_vec_counter     = 1'b1;
         engine_operation      = 1'b1;
 
         engine_vec_in_valid   = 1'b0;
@@ -444,9 +445,10 @@ module ViewVertexProcessor #(
                     next_state = STATE_IDLE;
             end
             STATE_CAMERA_M1: begin
-                engine_vec_in_valid = engine_vec_counter < 3'd4;
+                reset_vec_counter    = engine_mat_out_valid;
+                engine_vec_in_valid  = engine_vec_counter < 3'd4;
                 engine_mat_out_ready = 1'b1;
-                left_matrix_select = 2'b1;
+                left_matrix_select   = 2'b1;
 
                 // T * Rz
                 right_matrix_stored[0][0] =  camera_cos[2];
@@ -461,7 +463,8 @@ module ViewVertexProcessor #(
                 end
             end
             STATE_CAMERA_M2: begin
-                engine_vec_in_valid = engine_vec_counter < 3'd4;
+                reset_vec_counter = engine_mat_out_valid;
+                engine_vec_in_valid  = engine_vec_counter < 3'd4;
                 engine_mat_out_ready = 1'b1;
 
                 // (T * Rz) * Ry
@@ -477,6 +480,7 @@ module ViewVertexProcessor #(
                 end
             end
             STATE_CAMERA_M3: begin
+                reset_vec_counter   = engine_mat_out_valid && inverse_mat_in_ready;
                 engine_vec_in_valid = engine_vec_counter < 3'd4;
 
                 // (T * Rz * Ry) * Rx
@@ -502,7 +506,8 @@ module ViewVertexProcessor #(
                 end
             end
             STATE_CAMERA_M4: begin
-                engine_vec_in_valid = engine_vec_counter < 3'd4;
+                reset_vec_counter    = engine_mat_out_valid;
+                engine_vec_in_valid  = engine_vec_counter < 3'd4;
                 engine_mat_out_ready = 1'b1;
                 PV_reg_en = engine_mat_out_valid && engine_mat_out_ready;
                 left_matrix_select = 2'b10;
@@ -513,6 +518,7 @@ module ViewVertexProcessor #(
                 end
             end
             STATE_OBJECT_M1: begin
+                reset_vec_counter   = engine_mat_out_valid;
                 engine_vec_in_valid = engine_vec_counter < 3'd4;
                 left_matrix_select = 2'b11;
 
@@ -529,7 +535,7 @@ module ViewVertexProcessor #(
                 end
             end
             STATE_LOAD_PVO: begin
-                engine_operation = 1'b0;
+                engine_operation   = 1'b0;
                 left_matrix_select = 2'b00;
                 // The input pipeline is empty after the object calculation.
                 engine_mat_out_ready = 1'b1;

@@ -313,8 +313,8 @@ module HeadsetTop (
         for (int i = 0; i < 8; i++) begin
             display_fifo_din[127 - i*16 -: 16] = fb_display_data[i*16 +: 16];
         end
-    end
 
+    end
     assign fb_display_ready =
         !fb_rst && !display_fifo_full && !display_fifo_wr_rst_busy;
 

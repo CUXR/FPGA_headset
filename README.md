@@ -95,6 +95,15 @@ It uses one `MatVecEngine` to build the matrix over four multiplications. The mo
 
 This module uses ready/valid protocol for the input and output.
 
+Run these commands to test it:
+```sh
+source env/login.sh
+lint ObjectMatrixBuilder
+sim ObjectMatrixBuilder --list
+sim ObjectMatrixBuilder test_basic
+regress ObjectMatrixBuilder
+```
+
 ### 2.4 View Vertex Processor
 
 The `ViewVertexProcessor` takes an object's local vertices and transforms them into clip coordinates, accounting for the objects transform, camera pose, and perspective projection. It transforms each vertex using:
@@ -112,6 +121,15 @@ C = T \times R_z \times R_y \times R_x
 `CameraInverse` converts this into the view matrix, `V`. The module then calculates and stores `PV = P x V`, which is reused across all objects within a frame. The projection is set to a 60 degree field of view, a 16:9 aspect ratio, a near plane of 0.1, and a far plane of 100. When an object is accepted, `PVO = PV x O` is calculated and loaded into the `MatVecEngine` static matrix. Once this is finished, vectors can be streamed through the module, each getting multiplied by the `PVO` matrix. Each result contains `(x, y, z, w)`.
 
 This module uses ready/valid protocol for the inputs and output.
+
+Run these commands to test it:
+```sh
+source env/login.sh
+lint ViewVertexProcessor
+sim ViewVertexProcessor --list
+sim ViewVertexProcessor basic_projection
+regress ViewVertexProcessor
+```
 
 ### 2.5 Scene Memory
 

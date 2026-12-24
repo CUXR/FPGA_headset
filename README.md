@@ -7,7 +7,7 @@
 The Python renderer is a deliberately modular, wireframe-only golden model for a future FPGA graphics pipeline. It uses homogeneous column vectors and this coordinate flow:
 
 ```text
-local -> world -> camera -> clip -> NDC -> screen
+local -> world -> camera -> clip -> normalized screen -> screen 
       -> rasterized pixels -> framebuffer
 ```
 

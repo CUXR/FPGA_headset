@@ -6,7 +6,8 @@
 module SceneController #(
     parameter int DATA_W      = 18,
     parameter int OBJECT_ID_W = 3,
-    parameter int FRAC_W      = 10
+    parameter int FRAC_W      = 10,
+    parameter int ANGLE_W     = 12
 ) (
     input  logic clk,
     input  logic rst,
@@ -15,8 +16,7 @@ module SceneController #(
     output logic                     o_frame_ready,
     output logic                     o_frame_submitted,
     input  logic signed [DATA_W-1:0] i_camera_translation [0:2],
-    input  logic signed [DATA_W-1:0] i_camera_sin [0:2],
-    input  logic signed [DATA_W-1:0] i_camera_cos [0:2],
+    input  logic [ANGLE_W-1:0]       i_camera_angle [0:2],
 
 
     // ViewVertexProcessor interface
@@ -79,24 +79,80 @@ module SceneController #(
     // -------------------------------------------------------------------------
 
     localparam logic [1:0] C_IDLE        = 2'b00;
-    localparam logic [1:0] C_SEND_CAMERA = 2'b01;
-    localparam logic [1:0] C_RUN_FRAME   = 2'b10;
+    localparam logic [1:0] C_TRIG        = 2'b01;
+    localparam logic [1:0] C_SEND_CAMERA = 2'b10;
+    localparam logic [1:0] C_RUN_FRAME   = 2'b11;
 
     logic [1:0] c_state;
     logic [1:0] next_c_state;
 
+    logic [ANGLE_W-1:0]       camera_angle [0:2];
+    logic [1:0]               trig_send_count;
+    logic [1:0]               trig_receive_count;
+    logic                     trig_input_valid;
+    logic                     trig_input_ready;
+    logic                     trig_input_accept;
+    logic [ANGLE_W-1:0]       trig_input_angle;
+    logic                     trig_output_valid;
+    logic                     trig_output_ready;
+    logic                     trig_output_accept;
+    logic signed [DATA_W-1:0] trig_sin;
+    logic signed [DATA_W-1:0] trig_cos;
+
+    assign trig_input_valid = !rst && (c_state == C_TRIG)
+                            && (trig_send_count < 2'd3);
+
+    assign trig_input_angle = (trig_send_count < 2'd3)
+                            ? camera_angle[trig_send_count] : '0;
+
+    assign trig_input_accept = trig_input_valid && trig_input_ready;
+
+    assign trig_output_ready = !rst && (c_state == C_TRIG)
+                             && (trig_receive_count < 2'd3);
+                             
+    assign trig_output_accept = trig_output_valid && trig_output_ready;
+
+    AngleToSinCos #(
+        .DATA_W  (DATA_W),
+        .ANGLE_W (ANGLE_W),
+        .FRAC_W  (FRAC_W)
+    ) camera_trig (
+        .clk             (clk),
+        .rst             (rst),
+        .i_angle_valid   (trig_input_valid),
+        .o_angle_ready   (trig_input_ready),
+        .i_angle         (trig_input_angle),
+        .o_sin_cos_valid (trig_output_valid),
+        .i_sin_cos_ready (trig_output_ready),
+        .o_sin           (trig_sin),
+        .o_cos           (trig_cos)
+    );
+
     always_ff @(posedge clk) begin
         if (rst) begin
+            trig_send_count    <= '0;
+            trig_receive_count <= '0;
             for (int i = 0; i < 3; i ++) begin
+                camera_angle[i]             <= '0;
                 o_vvp_camera_translation[i] <= '0;
                 o_vvp_camera_sin[i]         <= '0;
                 o_vvp_camera_cos[i]         <= '0;
             end 
         end else if (frame_accept) begin
+            trig_send_count    <= '0;
+            trig_receive_count <= '0;
             for (int i = 0; i < 3; i ++) begin
+                camera_angle[i]             <= i_camera_angle[i];
                 o_vvp_camera_translation[i] <= i_camera_translation[i];
-                o_vvp_camera_sin[i]         <= i_camera_sin[i];
-                o_vvp_camera_cos[i]         <= i_camera_cos[i];
+            end
+        end else if (c_state == C_TRIG) begin
+            if (trig_input_accept)
+                trig_send_count <= trig_send_count + 2'd1;
+
+            if (trig_output_accept) begin
+                o_vvp_camera_sin[trig_receive_count] <= trig_sin;
+                o_vvp_camera_cos[trig_receive_count] <= trig_cos;
+                trig_receive_count <= trig_receive_count + 2'd1;
             end
         end
     end
@@ -117,14 +173,18 @@ module SceneController #(
         
         case (c_state)
             C_IDLE: begin
-                o_frame_ready = 1'b1;
+                o_frame_ready = !rst;
 
                 if (frame_accept) begin
-                    next_c_state = C_SEND_CAMERA;
+                    next_c_state = C_TRIG;
                 end
             end
+            C_TRIG: begin
+                if (trig_output_accept && trig_receive_count == 2'd2)
+                    next_c_state = C_SEND_CAMERA;
+            end
             C_SEND_CAMERA: begin
-                o_vvp_camera_valid = 1'b1;
+                o_vvp_camera_valid = !rst;
 
                 if (o_vvp_camera_valid && i_vvp_camera_ready) begin
                     next_c_state = C_RUN_FRAME;

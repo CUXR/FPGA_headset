@@ -31,6 +31,9 @@ module HeadsetTop (
     output logic [7:0]  led
 );
     localparam int DATA_W = 18;
+    localparam int FRAC_W = 10;
+    localparam int ANGLE_W = 12;
+    localparam logic [31:0] CAMERA_SPIN_STEP = 32'd2;
     localparam int OBJECT_ID_W = 3;
     localparam int H_RES = 1280;
     localparam int V_RES = 720;
@@ -66,6 +69,19 @@ module HeadsetTop (
     logic                   renderer_frame_ready;
 
     logic renderer_rst;
+    logic [31:0] camera_spin_phase;
+    wire [ANGLE_W-1:0] camera_angle [0:2];
+
+    assign camera_angle[0] = '0;
+    assign camera_angle[1] = camera_spin_phase[31 -: ANGLE_W];
+    assign camera_angle[2] = '0;
+
+    always_ff @(posedge clk_200) begin
+        if (renderer_rst)
+            camera_spin_phase <= '0;
+        else
+            camera_spin_phase <= camera_spin_phase + CAMERA_SPIN_STEP;
+    end
 
     logic [40:0] renderer_fifo_din;
     logic        renderer_fifo_wr_en;
@@ -83,12 +99,15 @@ module HeadsetTop (
         .H_RES       (H_RES),
         .V_RES       (V_RES),
         .DATA_W      (DATA_W),
+        .FRAC_W      (FRAC_W),
+        .ANGLE_W     (ANGLE_W),
         .OBJECT_ID_W (OBJECT_ID_W)
-    ) headset_top (
+    ) renderer_top (
         .clk               (clk_200),
         .rst               (renderer_rst),
         .i_frame_valid     (renderer_frame_valid),
         .o_frame_ready     (renderer_frame_ready),
+        .i_camera_angle    (camera_angle),
         .o_pixel_x         (renderer_pixel_x),
         .o_pixel_y         (renderer_pixel_y),
         .o_pixel_object_id (renderer_pixel_object_id),
@@ -405,15 +424,19 @@ module HeadsetTop (
     );
 
     // Validation
+    logic renderer_started;
+    logic ddr_read_seen;
+
     assign led[0] = clk_200_locked;
 
     assign led[1] = ddr_init_done;
+    assign led[2] = renderer_started;
 
     always_ff @(posedge clk_200) begin
         if (renderer_rst)
-            led[2] <= 1'b0;
+            renderer_started <= 1'b0;
         else if (renderer_frame_valid && renderer_frame_ready)
-            led[2] <= 1'b1;
+            renderer_started <= 1'b1;
     end
 
     logic [5:0] renderer_frame_count;
@@ -426,12 +449,13 @@ module HeadsetTop (
     end
 
     assign led[3] = renderer_frame_count[5];
+    assign led[4] = ddr_read_seen;
 
     always_ff @(posedge ui_clk) begin
         if (fb_rst)
-            led[4] <= 1'b0;
+            ddr_read_seen <= 1'b0;
         else if (ddr_rd_valid)
-            led[4] <= 1'b1;
+            ddr_read_seen <= 1'b1;
     end
 
     logic [5:0] framebuffer_frame_count;

@@ -10,7 +10,8 @@ module RendererTop #(
     parameter int FRAC_W      = 10,
     parameter int OBJECT_ID_W = 3,
     parameter int X_W         = $clog2(H_RES),
-    parameter int Y_W         = $clog2(V_RES)
+    parameter int Y_W         = $clog2(V_RES),
+    parameter int ANGLE_W     = 12
 ) (
     input  logic                               clk,
     input  logic                               rst,
@@ -18,6 +19,7 @@ module RendererTop #(
     // External frame request.
     input  logic                               i_frame_valid,
     output logic                               o_frame_ready,
+    input  logic [ANGLE_W-1:0]                 i_camera_angle [0:2],
 
     // Rasterized framebuffer writes, held until accepted.
     output logic        [X_W-1:0]              o_pixel_x,
@@ -30,14 +32,10 @@ module RendererTop #(
 );
 
     logic signed [DATA_W-1:0] default_camera_translation [0:2];
-    logic signed [DATA_W-1:0] default_camera_sin [0:2];
-    logic signed [DATA_W-1:0] default_camera_cos [0:2];
 
     always_comb begin
         for (int i = 0; i < 3; i ++) begin
             default_camera_translation[i] = '0;
-            default_camera_sin[i] = '0;
-            default_camera_cos[i] = DATA_W'(1) << FRAC_W;
         end
     end
 
@@ -47,9 +45,9 @@ module RendererTop #(
 
     logic                     vvp_camera_valid;
     logic                     vvp_camera_ready;
-    logic signed [DATA_W-1:0] vvp_camera_translation [0:2];
-    logic signed [DATA_W-1:0] vvp_camera_sin [0:2];
-    logic signed [DATA_W-1:0] vvp_camera_cos [0:2];
+    wire signed [DATA_W-1:0] vvp_camera_translation [0:2];
+    wire signed [DATA_W-1:0] vvp_camera_sin [0:2];
+    wire signed [DATA_W-1:0] vvp_camera_cos [0:2];
     logic                     vvp_object_valid;
     logic                     vvp_object_ready;
     logic                     vvp_vertex_valid;
@@ -153,7 +151,8 @@ module RendererTop #(
     SceneController #(
         .DATA_W(DATA_W),
         .OBJECT_ID_W(OBJECT_ID_W),
-        .FRAC_W(FRAC_W)
+        .FRAC_W(FRAC_W),
+        .ANGLE_W(ANGLE_W)
     ) scene_controller (
         .clk                      (clk),
         .rst                      (rst),
@@ -161,8 +160,7 @@ module RendererTop #(
         .o_frame_ready            (scene_frame_ready),
         .o_frame_submitted        (scene_frame_submitted),
         .i_camera_translation     (default_camera_translation),
-        .i_camera_sin             (default_camera_sin),
-        .i_camera_cos             (default_camera_cos),
+        .i_camera_angle           (i_camera_angle),
         .o_vvp_camera_valid       (vvp_camera_valid),
         .i_vvp_camera_ready       (vvp_camera_ready),
         .o_vvp_camera_translation (vvp_camera_translation),

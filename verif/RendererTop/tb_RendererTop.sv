@@ -12,26 +12,29 @@ module tb_RendererTop;
     logic               o_pixel_valid;
     logic               i_pixel_ready = 1'b1;
     logic               o_pixel_eof;
+    wire [11:0]         i_camera_angle [0:2];
+
+    for (genvar i = 0; i < 3; i++) begin : camera_defaults
+        assign i_camera_angle[i] = '0;
+    end
 
     always #2.5 clk = ~clk;  // 200 MHz
 
     RendererTop dut (.*);
+    defparam dut.scene_controller.camera_trig.trig_mem.MEM_FILE =
+        "rtl/memory/init/quarter_sin.mem";
 
     // Packed aliases make the controller's unpacked input ports visible in VCD.
     // [2] = X, [1] = Y, [0] = Z.
     logic [2:0][17:0] sc_camera_translation;
-    logic [2:0][17:0] sc_camera_sin;
-    logic [2:0][17:0] sc_camera_cos;
+    logic [2:0][11:0] sc_camera_angle;
 
     assign sc_camera_translation = {dut.scene_controller.i_camera_translation[0],
                                     dut.scene_controller.i_camera_translation[1],
                                     dut.scene_controller.i_camera_translation[2]};
-    assign sc_camera_sin = {dut.scene_controller.i_camera_sin[0],
-                            dut.scene_controller.i_camera_sin[1],
-                            dut.scene_controller.i_camera_sin[2]};
-    assign sc_camera_cos = {dut.scene_controller.i_camera_cos[0],
-                            dut.scene_controller.i_camera_cos[1],
-                            dut.scene_controller.i_camera_cos[2]};
+    assign sc_camera_angle = {dut.scene_controller.i_camera_angle[0],
+                             dut.scene_controller.i_camera_angle[1],
+                             dut.scene_controller.i_camera_angle[2]};
 
 
     string waves_file;
@@ -44,8 +47,7 @@ module tb_RendererTop;
         $dumpvars(0, tb_RendererTop);
         // Icarus requires explicit dumps for unpacked-array elements.
         $dumpvars(0, dut.default_camera_translation[0], dut.default_camera_translation[1], dut.default_camera_translation[2]);
-        $dumpvars(0, dut.default_camera_sin[0], dut.default_camera_sin[1], dut.default_camera_sin[2]);
-        $dumpvars(0, dut.default_camera_cos[0], dut.default_camera_cos[1], dut.default_camera_cos[2]);
+        $dumpvars(0, i_camera_angle[0], i_camera_angle[1], i_camera_angle[2]);
         $dumpvars(0, dut.scene_controller.o_vvp_camera_translation[0], dut.scene_controller.o_vvp_camera_translation[1], dut.scene_controller.o_vvp_camera_translation[2]);
         $dumpvars(0, dut.scene_controller.o_vvp_camera_sin[0], dut.scene_controller.o_vvp_camera_sin[1], dut.scene_controller.o_vvp_camera_sin[2]);
         $dumpvars(0, dut.scene_controller.o_vvp_camera_cos[0], dut.scene_controller.o_vvp_camera_cos[1], dut.scene_controller.o_vvp_camera_cos[2]);

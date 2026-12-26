@@ -1,5 +1,7 @@
 rtl/common/MatVecEngine.sv
 rtl/common/CameraInverse.sv
+rtl/common/AngleToSinCos.sv
+rtl/memory/TrigMemory.sv
 rtl/memory/SceneMemory.sv
 rtl/renderer/SceneController.sv
 rtl/renderer/ViewVertexProcessor.sv
@@ -10,4 +12,4 @@ rtl/renderer/PerspectiveDivide.sv
 rtl/renderer/ViewportTransform.sv
 rtl/renderer/LineRasterizer.sv
 rtl/renderer/RendererTop.sv
-verif/HeadsetTop/tb_HeadsetTop.sv
+verif/RendererTop/tb_RendererTop.sv

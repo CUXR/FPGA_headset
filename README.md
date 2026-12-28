@@ -15,8 +15,25 @@ World/camera coordinates use **+x right, +y up, +z forward**. NDC x and y span `
 
 ### 1.2 Running the reference model
 
-From `python/`, run `pytest -q` to verify every stage, or
-`python render_cornell.py` to produce `python/output/cornell_wireframe.png`.
+Initial setup - requires python 3.12
+
+```sh
+source env/login.sh
+renderer setup
+renderer test -q
+renderer render
+```
+
+Everyday use
+
+```bash
+renderer test -q
+renderer test tests/test_clipper.py -q
+renderer render
+renderer python --version
+renderer python -m pip check
+renderer help
+```
 
 ## 2. Hardware renderer
 

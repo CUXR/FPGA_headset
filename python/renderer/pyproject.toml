@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fpga-headset-renderer"
+version = "0.1.0"
+description = "Floating-point reference renderer for the FPGA headset"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26",
+    "Pillow>=10",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools]
+py-modules = ["render_cornell"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["renderer_model*"]
+namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

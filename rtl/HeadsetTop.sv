@@ -28,7 +28,11 @@ module HeadsetTop (
     output logic [2:0]  TMDS_Data_n,
 
     // Validation
-    output logic [7:0]  led
+    output logic [7:0]  led,
+
+    // UART
+    input  logic        usb_rx,
+    output logic        usb_tx
 );
     localparam int DATA_W = 18;
     localparam int FRAC_W = 10;
@@ -423,7 +427,7 @@ module HeadsetTop (
         .video_in_tuser  (hdmi_pixel_user)
     );
 
-    // Validation
+    // Validation / Debug
     logic renderer_started;
     logic ddr_read_seen;
 
@@ -481,4 +485,20 @@ module HeadsetTop (
     assign led[6] = hdmi_frame_count[5];
 
     assign led[7] = missed_frame;
+
+    logic debug_rst;
+
+    ResetSync debug_reset_sync (
+        .clk   (clk_100_internal),
+        .i_rst (rst || !clk_200_locked),
+        .o_rst (debug_rst)
+    );
+
+    DebugTop debug_top (
+        .clk  (clk_100_internal),
+        .rst  (debug_rst),
+        .i_rx (usb_rx),
+        .o_tx (usb_tx)
+    );
+
 endmodule

@@ -46,6 +46,14 @@ set_property PACKAGE_PIN P14     [get_ports {led[7]}]
 set_property IOSTANDARD LVCMOS33 [get_ports {led[*]}]
 
 # ==================================================
+# UART
+# ==================================================
+
+set_property PACKAGE_PIN P15     [get_ports {usb_rx}]
+set_property PACKAGE_PIN P16     [get_ports {usb_tx}]
+set_property IOSTANDARD LVCMOS33 [get_ports {usb_rx usb_tx}]
+
+# ==================================================
 # False Paths
 # ================================================== 
 

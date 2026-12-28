@@ -53,17 +53,17 @@ module SceneMemory #(
     // Data layout
     // [53:36] | [35:18] | [17:0]
     //    X    |    Y    |    Z
-    logic [VERTEX_RECORD_W-1:0] vertex_table [0:VERTICES-1];
+    (* rom_style = "block" *) logic [VERTEX_RECORD_W-1:0] vertex_table [0:VERTICES-1];
 
     // Data layout
     //  [5:3]   |  [2:0]
     // Vertex 1 | Vertex 2
-    logic [EDGE_RECORD_W-1:0]   edge_table   [0:EDGES-1];
+    (* rom_style = "block" *) logic [EDGE_RECORD_W-1:0]   edge_table   [0:EDGES-1];
 
     // Data layout
     //  [251:247]  |  [246:243]   | [242:238] | [237:232]  |  [231:178]  | [177:124] | [123:70] | [69:16] | [15:0]
     // Vertex Base | Vertex Count | Edge Base | Edge Count | Translation |   Scale   |   sin    |   cos   | color
-    logic [OBJECT_RECORD_W-1:0] object_table [0:OBJECTS-1];
+    (* rom_style = "block" *) logic [OBJECT_RECORD_W-1:0] object_table [0:OBJECTS-1];
 
 
     always_ff @(posedge clk) begin

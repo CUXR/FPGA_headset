@@ -2,14 +2,14 @@
 # System Clock
 # ==================================================
 
-set_property PACKAGE_PIN N14 [get_ports {clk_100}]
+set_property PACKAGE_PIN N14     [get_ports {clk_100}]
 set_property IOSTANDARD LVCMOS33 [get_ports {clk_100}]
 
 # ==================================================
 # Reset Button (Active Low)
 # ==================================================
 
-set_property PACKAGE_PIN P6 [get_ports {rst_n}]
+set_property PACKAGE_PIN P6      [get_ports {rst_n}]
 set_property IOSTANDARD LVCMOS33 [get_ports {rst_n}]
 
 # ==================================================

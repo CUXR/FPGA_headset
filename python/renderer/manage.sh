@@ -13,11 +13,11 @@ usage() {
     cat <<'EOF'
 Usage: renderer <command>
 
-  setup             Create .venv and install the renderer and test dependencies
-  test [arguments]  Run pytest; arguments are relative to python/renderer
-  render            Write output/cornell_wireframe.png
+  setup              Create .venv and install the renderer and test dependencies
+  test [arguments]   Run pytest; arguments are relative to python/renderer
+  render             Write output/cornell_wireframe.png
   python [arguments] Run the renderer environment's Python
-  help              Show this help
+  help               Show this help
 
 Requires Python 3.12 or newer. To select a specific interpreter:
   RENDERER_PYTHON=/path/to/python renderer setup

@@ -15,6 +15,13 @@ renderer() {
     bash "$PROJ_BASE/python/renderer/manage.sh" "$@"
 }
 
-unset PROJECT_ENV_DIR
 echo "  'renderer' command created. Run 'renderer help' for usage."
+
+debug() {
+    bash "$PROJ_BASE/python/debug/manage.sh" "$@"
+}
+
+echo "  'debug' command created. Run 'debug help' for usage."
+
+unset PROJECT_ENV_DIR
 echo "Project environment ready."

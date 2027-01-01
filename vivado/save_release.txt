@@ -1,0 +1,7 @@
+cd into a release directory and run the following commands in the vivado tcl console.
+
+write_bitstream HeadsetTop.bit
+write_checkpoint HeadsetTop.dcp
+report_timing_summary -file HeadsetTop_timing.rpt
+report_utilization -file HeadsetTop_utilization.rpt
+report_power -file HeadsetTop_power.rpt
